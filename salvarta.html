@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<!--
+  Salvarta 0.9.0 | MIT License | https://github.com/jteschner/salvarta
+
+  What it is:  An offline tool that prints recovery keys (BitLocker, FileVault), backup codes and
+               master passwords on paper cards, as an extra backup for emergencies.
+  How to use:  Open this file in a browser. Choose, paste, print, cut out, lock away.
+  Privacy:     One file, no libraries, no network requests, no storage. The Content Security Policy
+               below blocks every connection and every script except the one in this file.
+  Printing is meant for the person's own use. Never paste a real key into a chat, an issue or an AI assistant.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1DaaKQN+Ey1fNMErhJjanVYiny60+NOD+/CT02UD/vY='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Offline tool that prints recovery keys, backup codes and master passwords on paper cards. One file, nothing is sent or saved.">
+<title>Salvarta</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2215%22%20fill%3D%22%23143d36%22/%3E%3Cpath%20d%3D%22M20%209h24v26H20z%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M25%2016h14M25%2022h9%22%20stroke%3D%22%23143d36%22%20stroke-width%3D%223%22/%3E%3Crect%20x%3D%2212%22%20y%3D%2228%22%20width%3D%2240%22%20height%3D%2226%22%20rx%3D%226%22%20fill%3D%22%23a5dd4a%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2238.500%22%20r%3D%224%22%20fill%3D%22%23143d36%22/%3E%3Cpath%20d%3D%22M30.300%2040h3.400l1.500%208h-6.400z%22%20fill%3D%22%23143d36%22/%3E%3C/svg%3E">
+<style id="paperstyle">@page { size: A4 portrait; margin: 0; }</style>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  :root {
+    color-scheme: light;
+    --bg: #e9ebe8; --surface: #fff; --sunk: #f1f3f0; --ink: #0f1412; --soft: #59625d; --line: #d5dad5; --field: #868f8a;
+    --solid: #0f1412; --on-solid: #fff; --accent: #1d6b35; --tint: #e0f0d8; --bad: #a3271b; --badbg: #fbe7e3;
+    --leaf1: #a5dd4a; --leaf2: #4fae3f; --empty: #dde1dc;
+    --sans: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  :root[data-theme=dark] {
+    color-scheme: dark;
+    --bg: #0e1211; --surface: #1a201e; --sunk: #111614; --ink: #eef2ef; --soft: #a5b0aa; --line: #2e3734; --field: #75807b;
+    --solid: #eef2ef; --on-solid: #0f1412; --accent: #a5dd4a; --tint: #23371f; --bad: #ff9f91; --badbg: #3b1f1b; --empty: #2c3532;
+  }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  h1:focus { outline: none; }
+
+  .app { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 16px; padding: 16px; min-height: 100vh; max-width: 1560px; margin: 0 auto; }
+  .flow { padding: 8px 24px 40px 24px; min-width: 0; }
+
+  header { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; margin-bottom: 44px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 19px; }
+  .brand svg { width: 34px; height: 34px; }
+  .motto { margin: 20px 4px 0; font-size: 15px; color: var(--soft); }
+  .steps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .pill, .steps button { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 99px; background: var(--surface); padding: 10px 18px; font-size: 15px; font-weight: 550; }
+  .steps button:disabled { cursor: default; color: var(--soft); }
+  .steps .now button { background: var(--solid); color: var(--on-solid); }
+  .steps svg { width: 16px; height: 16px; }
+  .tools { margin-left: auto; display: flex; gap: 6px; }
+  .round { font-size: 15px; font-weight: 600; display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--surface); }
+  .round svg { width: 20px; height: 20px; }
+
+  h1 { font: 400 42px/1.14 var(--sans); letter-spacing: -.025em; margin: 0 0 32px; max-width: 17em; }
+  h1 b { font-weight: inherit; }
+  h1 span { display: block; color: var(--soft); }
+
+  .tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .tile { grid-column: span 2; display: flex; flex-direction: column; align-items: flex-start; min-height: 158px; padding: 18px; text-align: left; border: 0; border-radius: 26px; background: var(--surface); }
+  .tile.big { grid-column: span 3; min-height: 196px; padding: 22px; }
+  .tile .pic { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--sunk); margin-bottom: auto; }
+  .tile.big .pic { width: 52px; height: 52px; }
+  .tile svg { width: 22px; height: 22px; }
+  .tile.big svg { width: 27px; height: 27px; }
+  .tile b { display: block; font-weight: 600; line-height: 1.25; margin-top: 18px; }
+  .tile.big b { font-size: 21px; }
+  .tile small { display: block; margin-top: 4px; font-size: 15px; line-height: 1.35; color: var(--soft); }
+  .tile:hover .pic, .tile:focus-visible .pic { background: var(--solid); color: var(--on-solid); }
+  .tile.wide { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 14px; padding: 14px 18px; }
+  .tile.wide .pic { margin: 0; }
+  .tile.wide b { margin: 0; }
+
+  .panel { background: var(--surface); border-radius: 28px; padding: 24px; margin-bottom: 12px; }
+  .count { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 14px; }
+  .count strong { font: 300 84px/1 var(--sans); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+  .count span { font-size: 19px; color: var(--soft); }
+  .segs { display: flex; gap: 6px; margin: 16px 0 0; }
+  .segs div { position: relative; flex: 1; height: 30px; border-radius: 10px; background: var(--empty); overflow: hidden; }
+  .segs i { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: linear-gradient(90deg, var(--leaf1), var(--leaf2)); transform: scaleX(var(--v, 0)); transform-origin: left; }
+  .segs .err i { background: #c93a2b; }
+  .segs .err::after { content: "!"; position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 17px; }
+  .state { display: flex; gap: 10px; align-items: flex-start; min-height: 26px; margin: 14px 0 20px; color: var(--soft); }
+  .state svg { width: 24px; height: 24px; flex: none; }
+  .state.ok { color: var(--accent); font-weight: 600; }
+  .state.bad { color: var(--bad); background: var(--badbg); border-radius: 16px; padding: 12px 14px; font-weight: 550; }
+  .state .link { color: inherit; padding: 0; margin-right: 14px; }
+
+  label, .label { display: block; font-weight: 600; margin-bottom: 7px; }
+  .hint { font-weight: 400; font-size: 15px; color: var(--soft); }
+  input[type=text], select, textarea { display: block; width: 100%; padding: 13px 16px; border: 1px solid var(--field); border-radius: 16px; background: var(--sunk); }
+  textarea { resize: vertical; }
+  #key { font: 18px/1.55 Consolas, Menlo, "Courier New", monospace; min-height: 96px; }
+  ::placeholder { color: var(--soft); opacity: 1; }
+  .under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin-top: 8px; font-size: 15px; }
+  .field { margin-bottom: 20px; }
+  .field:last-child { margin-bottom: 0; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .link { border: 0; background: none; padding: 2px 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+  details { background: var(--surface); border-radius: 24px; margin-bottom: 12px; }
+  summary { padding: 17px 24px; font-weight: 600; cursor: pointer; border-radius: 24px; }
+  .body { padding: 0 24px 22px; }
+  .body p { margin: 0 0 10px; max-width: 58ch; }
+
+  .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+  .primary, .second { border: 0; border-radius: 99px; padding: 15px 28px; font-weight: 600; }
+  .primary { background: var(--solid); color: var(--on-solid); }
+  .second { background: var(--surface); }
+  .panel .second { background: var(--sunk); }
+
+  .uses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+  .uses button { display: flex; flex-direction: column; align-items: flex-start; padding: 14px 16px; border: 2px solid transparent; border-radius: 20px; background: var(--sunk); text-align: left; line-height: 1.3; }
+  .uses button svg { width: 26px; height: 26px; margin-bottom: 12px; }
+  .uses b { font-weight: 600; }
+  .uses small { margin-top: 3px; font-size: 15px; color: var(--soft); }
+  .uses button[aria-pressed=true] { border-color: var(--accent); background: var(--tint); }
+  .uses button[aria-pressed=true] small { color: var(--ink); }
+  .panel > .label { font-size: 19px; margin: 0; }
+  .panel > .tip { margin: 14px 0 0; color: var(--soft); }
+  #sizeBox { margin-top: 16px; }
+  #coverBox { margin-top: 16px; }
+  #coverBox .tickline { margin: 0; }
+  #coverF { margin-top: 16px; }
+  #coverF > .pair .field { margin-bottom: 0; }
+
+  .printrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+  .seg2 { display: inline-flex; padding: 4px; border-radius: 99px; background: var(--sunk); }
+  .seg2 button { border: 0; background: none; border-radius: 99px; padding: 9px 18px; font-size: 15px; font-weight: 550; }
+  .seg2 button[aria-pressed=true] { background: var(--surface); box-shadow: 0 1px 4px #0003; }
+  :root[data-theme=dark] .seg2 button[aria-pressed=true] { background: #37423e; }
+  .panel > p { margin: 0 0 18px; max-width: 58ch; }
+  .checks { list-style: none; margin: 0 0 12px; padding: 10px; background: var(--surface); border-radius: 28px; }
+  .checks label { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 14px; padding: 13px 14px; border-radius: 18px; margin: 0; font-weight: 400; cursor: pointer; }
+  .checks li + li { margin-top: 4px; }
+  .checks label:hover { background: var(--sunk); }
+  .checks input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+  .checks b { display: block; font-weight: 600; }
+  .checks small { display: block; font-size: 15px; line-height: 1.4; color: var(--soft); }
+  .tag { font-size: 14px; font-weight: 600; padding: 4px 12px; border-radius: 99px; background: var(--sunk); min-width: 76px; text-align: center; }
+  .checks input:checked ~ .tag { background: var(--tint); color: var(--accent); }
+  .finish { padding: 22px 24px; border-radius: 28px; background: var(--tint); }
+  .finish p { margin: 0 0 8px; }
+
+  .picrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .picrow input { max-width: 100%; font-size: 15px; }
+  .body .note { margin: 6px 0 0; }
+  .tickline { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; cursor: pointer; }
+  .tickline input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--accent); }
+  #stop { margin: 18px 0 0; }
+  .primary:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Green stage: CSS gradients only, dark enough at the bottom for white text */
+  .stage { position: sticky; top: 16px; height: calc(100vh - 32px); min-height: 520px; border-radius: 36px; overflow: hidden; color: #fff; display: flex; flex-direction: column;
+    background-color: #17594c;
+    background-image: radial-gradient(90% 60% at 88% 4%, #b4e04c 0%, rgba(180,224,76,0) 70%), radial-gradient(90% 55% at 6% 22%, #4aa93c 0%, rgba(74,169,60,0) 75%), linear-gradient(172deg, #55ad3c 0%, #2b8540 34%, #17594c 68%, #0e3b33 100%); }
+  .room { flex: 1; min-height: 0; overflow: auto; display: flex; padding: 32px 32px 8px; }
+  .frame { margin: auto; flex: none; }
+  #view { transform-origin: 0 0; width: max-content; }
+  .stage footer { padding: 12px 28px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 20px; font-size: 15px; }
+  .stage footer p { margin: 0; }
+  .stage footer button { display: inline-flex; align-items: center; gap: 8px; color: #fff; background: #0c2f29; border: 0; border-radius: 99px; padding: 9px 16px; font-weight: 550; }
+  .stage footer button:focus-visible { outline-color: #fff; }
+  .stage footer svg { width: 18px; height: 18px; }
+
+  /* Info card on the start screen */
+  #s1 h1 { margin-bottom: 20px; }
+  .intro { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-bottom: 24px; }
+  #why { margin: 0; }
+  #why:not([open]) { border-radius: 99px; }
+  #why[open] { width: 100%; }
+  #why summary { padding: 11px 20px; font-size: 16px; }
+  #why .body { padding: 12px 24px 24px; }
+  .places { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; list-style: none; margin: 16px 0; padding: 0; }
+  .places li { padding: 14px 16px; border-radius: 18px; background: var(--sunk); font-size: 15px; line-height: 1.4; }
+  .places b { display: block; font-size: 16px; }
+  .rules { margin: 0; padding-left: 20px; max-width: 58ch; }
+  .rules li { margin-bottom: 6px; }
+  .jump { display: none; }
+
+  /* Tour: one picture whose parts move depending on data-s */
+  .tour { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 24px 24px 4px; }
+  .tour svg { flex: 1; min-height: 0; width: 100%; }
+  .tour svg text { font-family: var(--sans); fill: #0f1412; }
+  .tour .k-mono { font: 700 11px Consolas, Menlo, "Courier New", monospace; }
+  .tour .k-name { font: 700 13px Georgia, "Times New Roman", serif; }
+  .tour .t { font-size: 14px; font-weight: 600; }
+  .tour .h { font-size: 13px; fill: #59625d; }
+  .tour .w, .tour .w2 { text-anchor: middle; }
+  .tour svg .w { font-size: 13px; fill: #fff; }
+  .tour svg { cursor: pointer; }
+  .tour svg > g, .tour .fade { opacity: 0; }
+  .tour .k { opacity: 1; transform: translate(146px, 100px) scale(.9); }
+  [data-s="1"] .k, [data-s="3"][data-p="3"] .k, [data-s="5"]:not([data-p="1"]) .k { opacity: 0; }
+  [data-s="1"] .a1, [data-s="3"] .a3, [data-s="4"] .a4, [data-s="4"][data-p="1"] .cut { opacity: 1; }
+  [data-s="5"][data-p="1"] .open, [data-s="5"]:not([data-p="1"]) .nb, [data-s="5"]:not([data-p="1"]) .hard, [data-s="5"][data-p="2"] .two, [data-s="5"][data-p="3"] .box, [data-s="5"][data-p="3"] .lock { opacity: 1; }
+  .tour:not([data-s="1"]) .b { opacity: 1; }
+  [data-s="2"] .k { transform: translate(110px, 45px) scale(1.5); }
+  /* Step 3: data-p 1 sheet, 2 other paper, 3 other card size, 4 notebook size with cover and more cards */
+  [data-s="3"] .k { transform: translate(23px, 49px) scale(.6); }
+  .leaf { transform-origin: 14px 40px; }
+  [data-s="3"]:not([data-p="1"]) .leaf { transform: scale(1.028, .941); }
+  [data-s="3"]:not([data-p="1"]) .pap { transform: translate(78px, 0); }
+  [data-s="3"][data-p="3"] .siz { transform: translate(0, 26px); }
+  [data-p="1"] .r1, [data-p="2"] .r2, [data-p="3"] .r3, [data-p="4"] .r4, [data-p="3"] .bank, [data-p="4"] .plus { opacity: 1; }
+  /* Step 4: 1 cut, 2 lift out */
+  [data-s="4"] .k { transform: translate(70px, 40px) scale(1.35); }
+  [data-s="4"][data-p="2"] .k { transform: translate(50px, 22px) rotate(-4deg) scale(1.42); }
+  .line { stroke-dasharray: 100; stroke-dashoffset: 0; }
+  .sci { transform: translate(70px, 40px) rotate(270deg); }
+  /* Step 5: 1 glue in, 2 notebook or sturdy card, 3 lock away */
+  [data-s="5"] .k { transform: translate(213px, 94px) scale(.96); }
+  .nb { transform: translate(130px, 84px); }
+  .hard { transform: translate(262px, 138px); }
+  [data-s="5"][data-p="2"] .nb { transform: translate(62px, 76px); }
+  [data-s="5"][data-p="2"] .hard { transform: translate(226px, 130px); }
+  [data-s="5"][data-p="3"] .nb { transform: translate(104px, 200px) scale(.62); }
+  [data-s="5"][data-p="3"] .hard { transform: translate(206px, 236px) scale(.6); }
+  .lid { transform: translate(0, -46px); }
+  [data-s="5"][data-p="3"] .lid { transform: none; }
+  .talk { background: #0c2f29; border-radius: 26px; padding: 14px 18px 16px; }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button { flex: 1 1 auto; padding: 4px 0 6px; border: 0; background: none; color: #fff; font-size: 15px; font-weight: 550; text-align: left; }
+  .tabs button:focus-visible { outline-color: #fff; border-radius: 8px; }
+  .tabs i { display: block; height: 8px; margin-bottom: 8px; border-radius: 4px; background: #4a6a63; overflow: hidden; }
+  .tabs i::after { content: ""; display: block; height: 100%; background: linear-gradient(90deg, #a5dd4a, #7cc443); transform: scaleX(0); transform-origin: left; }
+  .tabs .past i::after, .tabs .cur i::after { transform: none; }
+  .tabs .cur { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  .says { display: grid; margin-top: 8px; }
+  .says p { grid-area: 1 / 1; margin: 0; max-width: 56ch; line-height: 1.45; visibility: hidden; }
+  .says .cur { visibility: visible; }
+  .says b { display: none; }
+  .talkrow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; }
+  .talkrow .says { flex: 1 1 220px; }
+  #play { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 122px; min-height: 44px; padding: 9px 18px; border: 0; border-radius: 99px; background: #a5dd4a; color: #0f1412; font-weight: 600; }
+  #play svg { flex: none; width: 16px; height: 16px; cursor: inherit; }
+  #play:focus-visible { outline-color: #fff; }
+
+  dialog { border: 0; border-radius: 30px; background: var(--surface); color: var(--ink); max-width: 470px; padding: 30px; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h2 { margin: 0 0 14px; font: 400 29px/1.15 var(--sans); letter-spacing: -.02em; }
+  dialog ul { padding-left: 20px; margin: 0 0 22px; }
+  dialog li { margin-bottom: 8px; }
+
+  /* ---------- Card and sheet in real millimetres ---------- */
+  .card { width: 80mm; height: 120mm; padding: 6mm 6mm 5mm; display: flex; flex-direction: column; background: #fff; color: #1a1f1d; overflow: hidden; font: 7.5pt/1.4 "Segoe UI", -apple-system, Roboto, Arial, sans-serif; text-align: left; }
+  .card > * { flex: none; }
+  #view > .card { border-radius: 4mm; box-shadow: 0 6mm 14mm rgba(5,35,25,.35); }
+  .c-head { display: flex; justify-content: space-between; gap: 4mm; min-height: 15mm; }
+  .c-head svg, .c-head img { width: 12mm; height: 12mm; flex: none; color: #17594c; }
+  .c-head img { width: 15mm; height: 15mm; object-fit: contain; object-position: right top; }
+  .c-kind { color: #4f5a55; overflow-wrap: anywhere; }
+  .c-name { font: 700 17pt/1.15 Georgia, "Times New Roman", serif; margin-top: .8mm; overflow-wrap: anywhere; }
+  .c-rule { border-top: .5mm solid #1a1f1d; margin: 2.5mm 0 3.5mm; }
+  .c-key { font-family: Consolas, Menlo, "Courier New", monospace; font-weight: 700; line-height: 1.3; }
+  .c-key.text { white-space: pre-wrap; word-break: break-all; }
+  .c-key.list { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; gap: .28em 5mm; margin: 0; padding: 0; list-style: none; }
+  .c-key li { display: flex; align-items: baseline; gap: 1.6mm; border-bottom: .2mm solid #c3ccc7; padding-bottom: .12em; min-width: 0; }
+  .c-key li span { font: 400 7pt "Segoe UI", -apple-system, Roboto, Arial, sans-serif; color: #4f5a55; min-width: 3mm; }
+  .c-key b { white-space: pre; }
+  .c-key.wrap b { white-space: pre-wrap; word-break: break-all; }
+  .c-key .empty { color: #b4beb9; }
+  .c-id { margin-top: 3.5mm; color: #4f5a55; }
+  .c-id code { display: block; font: 7.5pt Consolas, Menlo, monospace; color: #1a1f1d; overflow-wrap: anywhere; }
+  .c-guide { margin-top: auto; padding-top: 3mm; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .c-foot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 2mm; padding-top: 1.4mm; border-top: .2mm solid #c3ccc7; color: #4f5a55; }
+  .c-foot b { font: 700 11pt/1.2 Georgia, serif; color: #1a1f1d; }
+
+  /* Tighter spacing for small formats */
+  .tight { padding: 3.5mm 3.5mm 2.5mm; font-size: 7pt; line-height: 1.25; }
+  .tight .c-head { min-height: 0; }
+  .tight .c-head svg, .tight .c-head img { width: 9mm; height: 9mm; }
+  .tight .c-name { font-size: 13pt; margin-top: .3mm; }
+  .tight .c-rule { margin: 1.2mm 0 1.6mm; }
+  .tight .c-key.list { column-gap: 3mm; }
+  .tight .c-id { margin-top: 1.4mm; }
+  .tight .c-id code { font-size: 7pt; }
+  .tight .c-guide { padding-top: 1.2mm; }
+  .tight .c-foot { margin-top: .8mm; padding-top: .6mm; }
+
+  .cover { --p: 6mm; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cover.tight { --p: 3.5mm; padding: 0; }
+  .cover svg { display: block; width: 100%; }
+  .v-title { font-family: Georgia, "Times New Roman", serif; font-weight: 700; line-height: 1.1; padding: var(--p) var(--p) 0; }
+  .v-sub { padding: 1.6mm var(--p) 0; font-size: 8.5pt; color: #4f5a55; }
+  .tight .v-sub { padding-top: .8mm; font-size: 7pt; }
+  .cover dl { margin: auto 0 0; padding: 2mm var(--p) calc(var(--p) - 1mm); }
+  .cover dl div { display: flex; align-items: baseline; gap: 3mm; border-bottom: .2mm solid #a3ada8; padding: 1.8mm 0 1mm; }
+  .cover.tight dl { padding-top: .5mm; }
+  .cover.tight dl div { padding: .8mm 0 .4mm; }
+  .cover dt { width: 17mm; flex: none; color: #4f5a55; }
+  .cover dd { margin: 0; font: 700 10pt/1.2 Georgia, serif; min-height: 1.2em; min-width: 0; overflow-wrap: anywhere; }
+
+  .sheet { position: relative; width: 210mm; height: 297mm; background: #fff; overflow: hidden; text-align: left; }
+  .letter .sheet { width: 215.9mm; height: 279.4mm; }
+  #view .sheet { overflow: visible; margin-bottom: 10mm; box-shadow: 0 8mm 20mm rgba(5,35,25,.35); }
+  #view .sheet:last-child { margin-bottom: 0; }
+  .sheet .card { position: absolute; outline: .2mm dashed #8d9994; }
+  .ruler { position: absolute; left: 10mm; top: 262mm; width: 100mm; height: 2.5mm; border: solid #444; border-width: 0 .2mm .2mm; }
+  .ruler span { position: absolute; left: 103mm; top: -.6mm; width: 80mm; font: 7pt/1.2 "Segoe UI", Arial, sans-serif; color: #444; }
+  #measure { position: absolute; left: -9999px; top: 0; visibility: hidden; }
+  #out { display: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .segs i { transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+    .primary, .second, .steps button, .tag { transition: background-color .15s, color .15s; }
+    /* The tile lifts while ::after keeps the pointer area in place. Otherwise it slips from under the pointer at the edge and flickers.
+       Colours switch at once: when cross-fading, icon and circle are briefly the same grey. */
+    .tile { position: relative; transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+    .tile:hover { transform: translateY(-3px); }
+    .tile:hover::after { content: ""; position: absolute; top: 3px; right: 0; bottom: -3px; left: 0; border-radius: inherit; }
+    .primary:active, .second:active { transform: scale(.98); }
+    .state.fresh path.tick { stroke-dasharray: 14; animation: tick .35s ease-out; }
+    .tour svg g, .tour .fade, .leaf, .pap, .siz { transition: opacity .25s, transform .5s cubic-bezier(.2,.8,.2,1); }
+    [data-s="2"] .b { transition-delay: calc(.35s + var(--i) * .2s); }
+    [data-p="4"] .plus { transition-delay: calc(var(--i) * .12s); }
+    [data-s="5"] .tape { transition-delay: .55s; }
+    [data-s="5"][data-p="3"] .lid { transition-delay: .4s; }
+    [data-s="5"][data-p="3"] .lock { transition-delay: .75s; }
+    .playing[data-s="4"][data-p="1"] .sci { animation: snip 2s .35s linear both; }
+    .playing[data-s="4"][data-p="1"] .line { animation: slit 2s .35s linear both; }
+    @keyframes snip { 0% { transform: translate(70px, 40px) rotate(0deg); } 20% { transform: translate(232px, 40px) rotate(0deg); } 22% { transform: translate(232px, 40px) rotate(90deg); } 50% { transform: translate(232px, 283px) rotate(90deg); } 52% { transform: translate(232px, 283px) rotate(180deg); } 70% { transform: translate(70px, 283px) rotate(180deg); } 72% { transform: translate(70px, 283px) rotate(270deg); } 100% { transform: translate(70px, 40px) rotate(270deg); } }
+    @keyframes slit { 0% { stroke-dashoffset: 100; } 20%, 22% { stroke-dashoffset: 80; } 50%, 52% { stroke-dashoffset: 50; } 70%, 72% { stroke-dashoffset: 30; } 100% { stroke-dashoffset: 0; } }
+    .playing .tabs .cur i::after { animation: run var(--d) linear; }
+    @keyframes run { from { transform: scaleX(0); } to { transform: none; } }
+    @keyframes tick { from { stroke-dashoffset: 14; } to { stroke-dashoffset: 0; } }
+  }
+  @media (max-width: 1250px) {
+    .tabs button { text-align: center; }
+    .tabs button span { display: none; }
+    .tabs button::after { content: attr(data-n); }
+    .says b { display: inline; }
+  }
+  @media (max-width: 1000px) {
+    .app { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+    .flow { padding: 6px 8px 16px; }
+    header { margin-bottom: 34px; }
+    .stage { position: static; height: 640px; }
+    .jump { display: block; }
+  }
+  @media (max-width: 620px) {
+    h1 { font-size: 32px; margin-bottom: 24px; }
+    .tools { order: 1; }
+    .steps { order: 2; width: 100%; }
+    .steps li { flex: 1 1 auto; }
+    .steps button { width: 100%; justify-content: center; padding: 10px 8px; }
+    .tile, .tile.big { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 14px; padding: 15px 16px; }
+    .tile .pic, .tile.big .pic { width: 44px; height: 44px; margin: 0; flex: none; }
+    .tile b, .tile.big b { margin: 0; font-size: 18px; }
+    .panel { padding: 18px; }
+    .places, .uses { grid-template-columns: 1fr; }
+    .uses button { display: grid; grid-template-columns: 40px 1fr; }
+    .uses button svg { grid-row: span 2; margin: 0; align-self: center; }
+    #coverF > .pair .field:first-child { margin-bottom: 20px; }
+    .tour { padding: 18px 14px 4px; }
+    .talk { padding: 14px; }
+    .tabs button { font-size: 14px; }
+    .count strong { font-size: 66px; }
+    .segs { gap: 4px; }
+    .room { padding: 24px 20px 8px; }
+  }
+  @media print {
+    body { background: #fff; }
+    .app, dialog, #measure { display: none !important; }
+    #out { display: block; }
+    #out .sheet { break-after: page; height: 296.5mm; }
+    #out.letter .sheet { height: 278.9mm; }
+    #out .sheet:last-child { break-after: auto; }
+  }
+</style>
+</head>
+<body>
+<noscript><p style="padding:24px;font-size:18px">Salvarta needs JavaScript. It runs only on this device and sends nothing. / Salvarta braucht JavaScript. Es läuft nur auf diesem Gerät und sendet nichts.</p></noscript>
+<div class="app">
+  <main class="flow">
+    <header>
+      <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#143d36"/><path d="M20 9h24v26H20z" fill="#fff"/><path d="M25 16h14M25 22h9" stroke="#143d36" stroke-width="3"/><rect x="12" y="28" width="40" height="26" rx="6" fill="#a5dd4a"/><circle cx="32" cy="38.500" r="4" fill="#143d36"/><path d="M30.300 40h3.400l1.500 8h-6.400z" fill="#143d36"/></svg>Salvarta</div>
+      <ol class="steps" id="steps"></ol>
+      <div class="tools"><button type="button" class="round" id="lang"></button><button type="button" class="round" id="theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500" fill="none" stroke="currentColor" stroke-width="1.800"/><path fill="currentColor" d="M12 3.500a8.500 8.500 0 0 1 0 17z"/></svg></button></div>
+    </header>
+
+    <section id="s1">
+      <h1 tabindex="-1"><b data-t="h1"></b> <span data-t="lead1"></span></h1>
+      <div class="intro"><details id="why"><summary><span data-t="whyT"></span></summary><div class="body">
+        <p data-t="why1"></p><p data-t="why2"></p>
+        <ol class="places" id="places"></ol>
+        <ul class="rules" id="rules"></ul>
+      </div></details><button type="button" class="link jump" id="jump" data-t="howto"></button></div>
+      <div class="tiles" id="tiles"></div>
+      <p class="motto" data-t="motto"></p>
+    </section>
+
+    <section id="s2" hidden>
+      <h1 tabindex="-1"><b id="h2"></b> <span id="lead2"></span></h1>
+      <div class="panel">
+        <div class="count"><strong id="num">0</strong><span id="unit"></span></div>
+        <div class="segs" id="segs" aria-hidden="true"></div>
+        <div class="state" id="state" role="status"></div>
+        <div class="field">
+          <label for="key" id="keyL"></label>
+          <textarea id="key" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="state"></textarea>
+          <div class="under"><span class="hint" data-t="local"></span><button type="button" class="link" id="sample" data-t="sample"></button></div>
+        </div>
+        <div class="field">
+          <label for="name"><span data-t="nameL"></span> <span class="hint" id="nameH"></span></label>
+          <input type="text" spellcheck="false" id="name" maxlength="50" autocomplete="off">
+        </div>
+      </div>
+      <details id="where"><summary data-t="where"></summary><div class="body"><div id="whereB"></div><p class="hint" data-t="asof"></p></div></details>
+      <details><summary data-t="more"></summary><div class="body">
+        <div class="pair">
+          <div class="field"><label for="date" data-t="date"></label><input type="text" spellcheck="false" id="date" maxlength="20" autocomplete="off"></div>
+          <div class="field"><label for="page" data-t="page"></label><input type="text" spellcheck="false" id="page" maxlength="6" autocomplete="off"></div>
+        </div>
+        <div class="field"><label for="id"><span data-t="idL"></span> <span class="hint" data-t="idH"></span></label><input type="text" id="id" maxlength="80" spellcheck="false" autocomplete="off"></div>
+        <div class="field"><label for="guide" data-t="guideL"></label><textarea id="guide" rows="4" spellcheck="false" autocomplete="off"></textarea></div>
+        <div class="field"><label for="pic" data-t="picL"></label>
+          <div class="picrow"><input type="file" id="pic" accept="image/*"><button type="button" class="link" id="nopic" data-t="nopic"></button></div>
+          <p class="hint note" id="picN" role="status"></p></div>
+      </div></details>
+      <div class="nav"><button type="button" class="primary" id="next" data-t="next"></button><button type="button" class="second" id="back" data-t="back"></button></div>
+    </section>
+
+    <section id="s3" hidden>
+      <h1 tabindex="-1"><b data-t="h3"></b> <span id="lead3"></span></h1>
+      <div class="panel" id="keep">
+        <p class="label" id="keepQ" data-t="keepQ"></p>
+        <div class="uses" id="uses" role="group" aria-labelledby="keepQ"></div>
+        <p class="tip" id="useTip" role="status"></p>
+        <div id="sizeBox" hidden>
+        <div class="field"><label for="size" data-t="sizeL"></label><select id="size"></select></div>
+        <div class="pair" id="own">
+          <div class="field"><label for="wr" data-t="wL"></label><input type="text" spellcheck="false" id="wr" inputmode="decimal" maxlength="6" autocomplete="off"></div>
+          <div class="field"><label for="hr" data-t="hL"></label><input type="text" spellcheck="false" id="hr" inputmode="decimal" maxlength="6" autocomplete="off"></div>
+        </div>
+        </div>
+        <div id="coverBox">
+        <label class="tickline"><input type="checkbox" id="cover"><span data-t="coverL"></span></label>
+        <div id="coverF" hidden>
+          <div class="field"><label for="ctitle" data-t="ctitleL"></label><input type="text" spellcheck="false" id="ctitle" maxlength="24" autocomplete="off"></div>
+          <div class="pair">
+            <div class="field"><label for="owner" data-t="ownerL"></label><input type="text" spellcheck="false" id="owner" maxlength="32" autocomplete="off"></div>
+            <div class="field"><label for="tone" data-t="toneL"></label><select id="tone"></select></div>
+          </div>
+        </div>
+        </div>
+      </div>
+      <div class="panel">
+        <p data-t="printer"></p>
+        <div class="printrow">
+          <button type="button" class="primary" id="print" data-t="print"></button>
+          <div class="seg2" role="group" id="paperG"><button type="button" id="a4">A4</button><button type="button" id="letter">US Letter</button></div>
+          <button type="button" class="link" id="another" data-t="another"></button>
+        </div>
+        <div class="state bad" id="stop" role="alert" hidden></div>
+      </div>
+      <ul class="checks" id="checks"></ul>
+      <div class="finish" id="finish" hidden role="status"><p><b data-t="doneB"></b> <span data-t="doneT"></span></p><button type="button" class="link" id="restart" data-t="restart"></button></div>
+    </section>
+  </main>
+
+  <aside class="stage" id="stage">
+    <div class="tour" id="tour" data-s="1">
+      <svg viewBox="0 0 400 360" aria-hidden="true">
+        <g class="a1"><g><rect x="70" y="60" width="260" height="66" rx="20" fill="#fff"/><circle cx="108" cy="93" r="19" fill="#e9ebe8"/><g transform="translate(97 82) scale(.92)" fill="none" stroke="#0f1412" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 21h8M12 17v4"/></g><text class="t" x="142" y="98" data-t="m1"></text></g><g><rect x="70" y="142" width="260" height="66" rx="20" fill="#fff"/><circle cx="108" cy="175" r="19" fill="#e9ebe8"/><g transform="translate(97 164) scale(.92)" fill="none" stroke="#0f1412" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.5 19h19"/></g><text class="t" x="142" y="180" data-t="m2"></text></g><g><rect x="70" y="224" width="260" height="66" rx="20" fill="#fff"/><circle cx="108" cy="257" r="19" fill="#e9ebe8"/><g transform="translate(97 246) scale(.92)" fill="none" stroke="#0f1412" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></g><text class="t" x="142" y="262" data-t="m3"></text></g><rect x="66" y="56" width="268" height="74" rx="24" fill="none" stroke="#0f1412" stroke-width="3"/><circle cx="302" cy="93" r="13" fill="#1d6b35"/><path d="M296 93l4.500 4.500 8-9" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></g>
+        <g class="a3"><rect class="leaf" x="14" y="40" width="189" height="267" fill="#fff"/><path d="M23 278v4h90v-4" fill="none" stroke="#444"/>
+          <g class="fade bank"><g transform="translate(23 49) scale(0.642)"><rect width="120" height="75.700" rx="4" fill="#fff" stroke="#8d9994" stroke-width=".8" stroke-dasharray="3 2"/><text data-t="m1" x="8" y="16" style="font:700 10px Georgia,serif">Windows-PC</text><path d="M8 22h104" stroke="#1a1f1d" stroke-width="1.200"/><text x="8" y="36" style="font:700 7px Consolas,Menlo,monospace">123453</text><text x="8" y="49" style="font:700 7px Consolas,Menlo,monospace">220000</text><text x="35" y="36" style="font:700 7px Consolas,Menlo,monospace">333333</text><text x="35" y="49" style="font:700 7px Consolas,Menlo,monospace">444444</text><text x="62" y="36" style="font:700 7px Consolas,Menlo,monospace">555555</text><text x="62" y="49" style="font:700 7px Consolas,Menlo,monospace">666666</text><text x="89" y="36" style="font:700 7px Consolas,Menlo,monospace">000011</text><text x="89" y="49" style="font:700 7px Consolas,Menlo,monospace">720885</text><path d="M8 60h80M8 66h54" stroke="#a3ada8" stroke-width="2"/></g></g>
+          <g class="fade plus" style="--i:0"><g transform="translate(102 49) scale(0.6)"><rect width="120" height="180" rx="4" fill="#fff" stroke="#8d9994" stroke-width=".8" stroke-dasharray="3 2"/><path d="M0 0h120v92H0z" fill="#143d36"/><circle cx="32" cy="46" r="13" fill="none" stroke="#fff" stroke-width="8"/><path d="M48 46h72" stroke="#fff" stroke-width="8"/><path d="M12 116h76M12 132h50" stroke="#59625d" stroke-width="4"/></g></g><g class="fade plus" style="--i:1"><g transform="translate(23 164) scale(0.6)"><rect width="120" height="180" rx="4" fill="#fff" stroke="#8d9994" stroke-width=".8" stroke-dasharray="3 2"/><text class="k-name" x="12" y="26">Mac</text><path d="M12 38h96" stroke="#1a1f1d" stroke-width="1.500"/><path d="M12 60h40M68 60h40M12 80h40M68 80h40M12 100h40M68 100h40" stroke="#1a1f1d" stroke-width="5"/><path d="M12 146h92M12 153h84M12 160h54" stroke="#a3ada8" stroke-width="2.200"/></g></g><g class="fade plus" style="--i:2"><g transform="translate(102 164) scale(0.6)"><rect width="120" height="180" rx="4" fill="#fff" stroke="#8d9994" stroke-width=".8" stroke-dasharray="3 2"/><text class="k-name" x="12" y="26">Google</text><path d="M12 38h96" stroke="#1a1f1d" stroke-width="1.500"/><path d="M12 60h40M68 60h40M12 80h40M68 80h40M12 100h40M68 100h40" stroke="#1a1f1d" stroke-width="5"/><path d="M12 146h92M12 153h84M12 160h54" stroke="#a3ada8" stroke-width="2.200"/></g></g>
+          <rect x="14" y="319" width="194" height="28" rx="14" fill="#0c2f29"/><text class="t fade r1 w" x="111" y="338">A4 · 210 × 297 mm</text><text class="t fade r2 w" x="111" y="338">US Letter · 216 × 279 mm</text><text class="t fade r3 w" x="111" y="338" data-t="z5"></text><text class="t fade r4 w" x="111" y="338" data-t="z4"></text>
+          <rect x="216" y="50" width="178" height="248" rx="20" fill="#fff"/>
+          <text class="h" x="230" y="73" data-t="paper"></text><rect x="226" y="81" width="158" height="30" rx="15" fill="#e4e8e3"/><rect class="pap" x="228" y="83" width="76" height="26" rx="13" fill="#a5dd4a"/><text class="t w2" x="266" y="101">A4</text><text class="t w2" x="344" y="101">US Letter</text>
+          <text class="h" x="230" y="136" data-t="o2"></text><rect class="siz" x="226" y="146" width="158" height="26" rx="13" fill="#a5dd4a"/><text class="t" x="238" y="164" data-t="z1"></text><text class="t" x="238" y="190" data-t="z2"></text><text class="t" x="238" y="216" data-t="z3"></text>
+          <path d="M230 233h150" stroke="#d5dad5"/><circle cx="236" cy="253" r="8.500" fill="#e4e8e3"/><circle cx="236" cy="279" r="8.500" fill="#e4e8e3"/><g class="fade plus" style="--i:0"><path d="M231 253l4 4 7-8" fill="none" stroke="#1d6b35" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></g><g class="fade plus" style="--i:1"><path d="M231 279l4 4 7-8" fill="none" stroke="#1d6b35" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></g><text class="t" x="253" y="258" data-t="o3"></text><text class="t" x="253" y="284" data-t="o4"></text></g>
+        <g class="a4"><path d="M40 14h320v332H40z" fill="#fff"/><path d="M70 40h162v243H70z" fill="#dfe4de"/><path d="M70 346V297h162v49M360 40H246v243h114M246 346V297h114" fill="none" stroke="#8d9994" stroke-dasharray="4 3"/><path d="M246 40h114v124H246z" fill="#143d36"/><circle cx="289" cy="102" r="18" fill="none" stroke="#fff" stroke-width="11"/><path d="M311 102h49" stroke="#fff" stroke-width="11"/><path d="M262 197h82M262 218h60" stroke="#59625d" stroke-width="5"/></g>
+        <g class="open"><rect x="48" y="66" width="304" height="230" rx="12" fill="#143d36"/><path d="M56 74h140a4 4 0 0 1 4 4v210H56z" fill="#f7f8f4"/><path d="M344 74H204a4 4 0 0 0-4 4v210h144z" fill="#fff"/><path d="M200 76v212" stroke="#c3ccc7" stroke-width="2"/><g transform="translate(72 94) scale(0.96)"><rect width="120" height="180" rx="4" fill="#fff" stroke="#8d9994" stroke-width=".8" stroke-dasharray="3 2"/><text class="k-name" x="12" y="26">Mac</text><path d="M12 38h96" stroke="#1a1f1d" stroke-width="1.500"/><path d="M12 60h40M68 60h40M12 80h40M68 80h40M12 100h40M68 100h40" stroke="#1a1f1d" stroke-width="5"/><path d="M12 146h92M12 153h84M12 160h54" stroke="#a3ada8" stroke-width="2.200"/></g></g>
+        <g class="box"><rect x="98" y="168" width="204" height="60" rx="8" fill="#0a2520"/></g>
+        <g class="nb"><rect width="130" height="190" rx="8" fill="#143d36" stroke="#5f8a80" stroke-width="1.500"/><path d="M14 0v190" stroke="#0a2520" stroke-width="3"/><circle cx="50" cy="50" r="14" fill="none" stroke="#fff" stroke-width="8"/><path d="M67 50h50M100 50v14M112 50v11" stroke="#fff" stroke-width="8"/><rect x="24" y="100" width="98" height="60" rx="5" fill="#fff"/><text x="73" y="126" style="font:700 12.500px Georgia,serif;text-anchor:middle" data-t="ctitle"></text><path d="M36 142h74" stroke="#a3ada8" stroke-width="1.500"/></g>
+        <g class="hard"><g transform="translate(0 0) scale(1.167)"><rect width="120" height="75.700" rx="4" fill="#fff" stroke="#8d9994" stroke-width=".8" /><text data-t="m1" x="8" y="16" style="font:700 10px Georgia,serif">Windows-PC</text><path d="M8 22h104" stroke="#1a1f1d" stroke-width="1.200"/><text x="8" y="36" style="font:700 7px Consolas,Menlo,monospace">123453</text><text x="8" y="49" style="font:700 7px Consolas,Menlo,monospace">220000</text><text x="35" y="36" style="font:700 7px Consolas,Menlo,monospace">333333</text><text x="35" y="49" style="font:700 7px Consolas,Menlo,monospace">444444</text><text x="62" y="36" style="font:700 7px Consolas,Menlo,monospace">555555</text><text x="62" y="49" style="font:700 7px Consolas,Menlo,monospace">666666</text><text x="89" y="36" style="font:700 7px Consolas,Menlo,monospace">000011</text><text x="89" y="49" style="font:700 7px Consolas,Menlo,monospace">720885</text><path d="M8 60h80M8 66h54" stroke="#a3ada8" stroke-width="2"/></g></g>
+        <g class="two"><rect x="62" y="282" width="130" height="28" rx="14" fill="#0c2f29"/><text class="t w" x="127" y="301" data-t="w1"></text><rect x="226" y="282" width="140" height="28" rx="14" fill="#0c2f29"/><text class="t w" x="296" y="301" data-t="w2"></text></g>
+        <g class="k"><rect width="120" height="180" rx="4" fill="#fff" stroke="#8d9994" stroke-width=".8" stroke-dasharray="3 2"/><text data-t="m1" class="k-name" x="12" y="26">Windows-PC</text><path d="M12 38h96" stroke="#1a1f1d" stroke-width="1.500"/><path d="M12 64h40" stroke="#c3ccc7" stroke-width=".7"/><path d="M12 83h40" stroke="#c3ccc7" stroke-width=".7"/><path d="M12 102h40" stroke="#c3ccc7" stroke-width=".7"/><path d="M12 121h40" stroke="#c3ccc7" stroke-width=".7"/><path d="M68 64h40" stroke="#c3ccc7" stroke-width=".7"/><path d="M68 83h40" stroke="#c3ccc7" stroke-width=".7"/><path d="M68 102h40" stroke="#c3ccc7" stroke-width=".7"/><path d="M68 121h40" stroke="#c3ccc7" stroke-width=".7"/><text class="k-mono fade b" style="--i:0" x="12" y="60">123453</text><text class="k-mono fade b" style="--i:1" x="12" y="79">220000</text><text class="k-mono fade b" style="--i:2" x="12" y="98">333333</text><text class="k-mono fade b" style="--i:3" x="12" y="117">444444</text><text class="k-mono fade b" style="--i:4" x="68" y="60">555555</text><text class="k-mono fade b" style="--i:5" x="68" y="79">666666</text><text class="k-mono fade b" style="--i:6" x="68" y="98">000011</text><text class="k-mono fade b" style="--i:7" x="68" y="117">720885</text><path d="M12 146h92M12 153h84M12 160h54" stroke="#a3ada8" stroke-width="2.200"/></g>
+        <g class="open"><g class="fade tape open"><path d="M250 86l42-4 1 15-42 4z" fill="#a5dd4a"/></g></g>
+        <g class="cut"><path class="line" pathLength="100" d="M70 40h162v243H70z" fill="none" stroke="#1d6b35" stroke-width="3"/><g class="sci"><path d="M8-2L-24 8M8 2L-24-8" stroke="#0f1412" stroke-width="4" stroke-linecap="round"/><circle cx="-31" cy="11" r="7" fill="#fff" stroke="#0f1412" stroke-width="4"/><circle cx="-31" cy="-11" r="7" fill="#fff" stroke="#0f1412" stroke-width="4"/><circle cx="-8" cy="0" r="2" fill="#fff"/></g></g>
+        <g class="box"><rect x="90" y="196" width="220" height="130" rx="12" fill="#dfe6e1"/><g class="lid"><rect x="82" y="164" width="236" height="38" rx="10" fill="#f7faf8"/><path d="M82 200h236" stroke="#a3ada8" stroke-width="2"/></g><g class="fade lock"><circle cx="200" cy="260" r="34" fill="#0f1412"/><rect x="185" y="256" width="30" height="22" rx="4" fill="#a5dd4a"/><path d="M191 256v-7a9 9 0 0 1 18 0v7" fill="none" stroke="#a5dd4a" stroke-width="4"/></g></g>
+      </svg>
+      <div class="talk"><div class="tabs" id="tabs"></div><div class="talkrow"><div class="says" id="says"></div><button type="button" id="play"></button></div></div>
+    </div>
+    <div class="room" id="room"><div class="frame" id="frame"><div id="view"></div></div></div>
+    <footer><p id="caption"></p><button type="button" id="safe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span data-t="safe"></span></button></footer>
+  </aside>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgT">
+  <h2 id="dlgT" data-t="dlgT"></h2>
+  <ul><li data-t="dlg1"></li><li data-t="dlg2"></li><li data-t="dlg3"></li></ul>
+  <p class="hint">Salvarta 0.9.0</p>
+  <button type="button" class="primary" id="close" data-t="close"></button>
+</dialog>
+<div id="measure"></div>
+<div id="out"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const svg = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+const ICON = {
+  drive: svg('<rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 21h8M12 17v4M10.200 11h3.600v3h-3.600zM10.900 11V9.600a1.100 1.100 0 0 1 2.200 0V11"/>'),
+  mac: svg('<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.500 19h19M9.500 19l.5-1h4l.5 1"/>'),
+  codes: svg('<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8.500 8h7M8.500 12h7M8.500 16h4"/>'),
+  pass: svg('<rect x="2.500" y="7" width="19" height="10" rx="2"/><path d="M7 12h.01M12 12h.01M17 12h.01" stroke-width="2.600"/>'),
+  key: svg('<circle cx="8" cy="12" r="4.500"/><path d="M12.500 12H21v3.500M17 12v3"/>'),
+  book: svg('<path d="M6 3h12a1.500 1.500 0 0 1 1.500 1.500v15A1.500 1.500 0 0 1 18 21H6a1.500 1.500 0 0 1-1.500-1.500v-15A1.500 1.500 0 0 1 6 3zM8.500 3v18M12 8h4M12 12h4"/>'),
+  solid: svg('<rect x="2.500" y="5.500" width="19" height="13" rx="2"/><path d="M6 10h7M6 14h4"/>'),
+  own: svg('<rect x="5" y="4" width="14" height="16" rx="1.500" stroke-dasharray="3 2.500"/><path d="M9 16l6-6M12 10h3v3"/>'),
+  ask: svg('<path d="M8 8.500a4 4 0 1 1 6 3.500c-1.300.8-2 1.500-2 3M12 19v.01" stroke-width="2"/>'),
+  ok: svg('<circle cx="12" cy="12" r="9"/><path class="tick" d="M8 12.500l2.700 2.700L16 9.500"/>'),
+  bad: svg('<path d="M12 3.500L22 20.500H2z"/><path d="M12 10v4.500M12 17.500v.01"/>')
+};
+
+/* ---------- Texts. A new language only needs one more block. ---------- */
+const TEXT = {
+  de: {
+    code: 'DE', locale: 'de-DE', steps: ['Auswählen', 'Einfügen', 'Drucken'], theme: 'Hell oder dunkel', preview: 'Vorschau', paper: 'Papier',
+    h1: 'Was möchtest du sichern?', lead1: 'Salvarta druckt ein zusätzliches Backup für den Notfall, keine Passwortliste.', motto: 'Salvarta. Dein Notfallschlüssel auf Papier.', unsure: 'Ich weiß nicht, was ich habe', howto: 'So funktioniert es',
+    whyT: 'Warum auf Papier?',
+    why1: 'Geht dein Gerät kaputt oder vergisst du dein Passwort, kommst du oft nur noch mit dem Wiederherstellungsschlüssel an deine Daten. Ist er verloren, kann ihn auch der Hersteller meist nicht ersetzen.',
+    why2: 'Darum sollte es ihn mehrfach geben, an getrennten Orten:',
+    places: [['1. Digital', 'zum Beispiel im Passwortmanager'], ['2. Auf Papier', 'verschlossen, nur für dich zugänglich'], ['3. Noch einmal', 'am besten in einem anderen Gebäude']],
+    rules: [['Passwörter gehören in einen Passwortmanager.', 'Auf Papier gehört vor allem, was dich im Notfall wieder hineinbringt: das Masterpasswort und die Wiederherstellungsschlüssel.'], ['Wer die Karte findet, hat deinen Schlüssel.', 'Schließ sie weg, zum Beispiel in einen Tresor. Sie gehört nie an den Monitor oder unter die Tastatur.'], 'Bewahre sie nie beim Gerät auf und mach kein Foto davon.'],
+    tour: [['Auswählen', 'Such aus, was du sichern willst.'], ['Einfügen', 'Füge den Schlüssel ein. Die Karte füllt sich von selbst.'], ['Drucken', 'Wähle Papier und Größe, auf Wunsch mit Deckblatt.'], ['Ausschneiden', 'Schneide an der gestrichelten Linie entlang.'], ['Aufbewahren', 'Ins Heft kleben oder als feste Karte nutzen. Dann wegschließen.']],
+    m1: 'Windows-PC', m2: 'Mac', m3: 'Backup-Codes', z1: 'Fürs Heft', z2: 'Scheckkarte', z3: 'Eigene Größe', z4: 'Karte · 80 × 120 mm', w1: 'Im Heft', w2: 'Als feste Karte', z5: 'Karte · 85,6 × 54 mm', o2: 'Kartengröße', o3: 'Deckblatt', o4: 'Weitere Karten',
+    ready: 'Leg bereit: Drucker, Schere, Kleber', pause: 'Pause', play: 'Abspielen', resume: 'Weiter', again: 'Noch einmal',
+    local: 'Wird nicht gespeichert und nicht gesendet.', sample: 'Beispiel einfügen', nameL: 'Wozu gehört er?', where: 'Wo finde ich das?',
+    asof: 'Stand: Dezember 2026. Menüs können später anders heißen, die Suchbegriffe helfen trotzdem.', more: 'Mehr anpassen', date: 'Datum', page: 'Seite im Heft',
+    idL: 'Kennung', idH: '(hilft, Schlüssel zu unterscheiden)', guideL: 'Anleitung für den Notfall', picL: 'Eigenes Bild statt Symbol', nopic: 'Entfernen',
+    picN: 'PNG, JPG oder SVG. Die Größe passt sich automatisch an.', picOk: 'Bild angepasst.', picSmall: 'Das Bild ist sehr klein und kann unscharf wirken.', picBad: 'Dieses Bild lässt sich nicht lesen. Nimm bitte PNG oder JPG.',
+    next: 'Weiter zum Drucken', back: 'Zurück', h3: 'Karte drucken.', lead3: 'Danach an der gestrichelten Linie ausschneiden.', lead3n: 'Alle Karten werden zusammen gedruckt.',
+    printer: 'Nimm deinen eigenen Drucker. Drucker im Büro oder Copyshop können speichern, was du druckst.', print: 'Drucken', another: 'Noch eine Karte dazu',
+    keepQ: 'Wie möchtest du die Karte aufbewahren?',
+    uses: {
+      book: { t: 'Im Notizheft', s: '80 × 120 mm', tip: 'Passt in ein Heft mit 9 × 13 cm. Nach dem Ausschneiden einfach einkleben.', cut: ['Ausgeschnitten und eingeklebt', 'Die Karte klebt fest im Heft, und jedes Zeichen ist lesbar.'] },
+      solid: { t: 'Als feste Karte', s: '85,6 × 54 mm, wie eine Scheckkarte', tip: 'Nimm dickeres Papier. Sieh vorher nach, welche Papierstärke dein Drucker verträgt.', cut: ['Ausgeschnitten', 'Die Karte ist fertig, und kein Zeichen ist abgeschnitten.'] },
+      own: { t: 'Andere Größe', s: 'zum Beispiel DIN A7 oder eigene Maße', tip: 'Alle Karten auf dem Blatt bekommen dieselbe Größe.', cut: ['Ausgeschnitten', 'Die Karte ist fertig, und kein Zeichen ist abgeschnitten.'] }
+    },
+    sizeL: 'Größe der Karten', wL: 'Breite in mm', hL: 'Höhe in mm', sizes: { heft: 'Normal, 80 × 120 mm', a7: 'DIN A7, 74 × 105 mm', a6: 'DIN A6 quer, 148 × 105 mm', bank: 'Scheckkarte, 85,6 × 54 mm', own: 'Eigene Größe' },
+    coverL: 'Deckblatt für ein Notizheft dazudrucken', ctitleL: 'Titel', ctitle: 'Schlüsselheft', csub: 'Wiederherstellungsschlüssel und Notfallcodes', ownerL: 'Gehört', begun: 'Begonnen', toneL: 'Farbe', tones: ['Tannengrün', 'Tintenblau', 'Weinrot', 'Schwarz'],
+    doneB: 'Geschafft.', doneT: 'Schließ jetzt dieses Fenster, dann ist der Schlüssel hier weg. Gespeichert wurde nichts.', restart: 'Von vorn beginnen', open: 'Offen', did: 'Erledigt',
+    checks: [['Größe stimmt', 'Die Linie unten auf dem Blatt ist genau 100 mm lang. Sonst im Druckfenster 100 % einstellen.'], ['Schlüssel verglichen', 'Karte und Original stimmen Zeichen für Zeichen überein.'], ['Sicherer Ort gefunden', 'Die Karte liegt nicht beim Gerät, sondern zum Beispiel in einem abschließbaren Fach.']],
+    safe: 'Bleibt auf deinem Gerät', dlgT: 'Dein Schlüssel bleibt bei dir', dlg1: 'Salvarta ist eine einzelne Datei und läuft nur in deinem Browser.', dlg2: 'Es überträgt nichts ins Internet und speichert nichts.', dlg3: 'Probier es aus: Schalte das WLAN ab. Alles funktioniert weiter.', close: 'Verstanden',
+    capCard: s => 'Deine Karte, ' + s, capSheet: n => n === 1 ? 'So wird dein Blatt gedruckt.' : 'So werden deine ' + n + ' Blätter gedruckt.', cid: 'Kennung', ruler: 'Kontrolllinie: genau 100 mm. Sonst mit 100 % neu drucken.',
+    of: (n, w) => 'von ' + n + ' ' + w, digits: 'Ziffern', chars: 'Zeichen', codeN: n => n === 1 ? 'Code' : 'Codes',
+    empty: 'Füge zuerst deinen Schlüssel ein.', raw: 'Wird ungeprüft genau so gedruckt.', looks: { win: 'Das sieht nach einem Schlüssel für Windows (BitLocker) aus.', mac: 'Das sieht nach einem Schlüssel für einen Mac (FileVault) aus.' }, change: 'Karte umstellen', anyway: 'Trotzdem so drucken',
+    onlyWin: 'Ein Windows-Schlüssel besteht nur aus Ziffern. Hier steht noch anderer Text.', onlyMac: 'Ein Mac-Schlüssel besteht nur aus Buchstaben von A bis Z und Ziffern.',
+    typo: b => (b.length > 1 ? 'In den Blöcken ' + b.join(', ') : 'In Block ' + b[0]) + ' steckt ein Tippfehler. Vergleiche noch einmal.', typoMac: b => (b.length > 1 ? 'Prüfe die Blöcke ' + b.join(', ') : 'Prüfe Block ' + b[0]) + ': I, S, 1 und 0 kommen in Mac-Schlüsseln nicht vor.',
+    long: (n, w) => 'Das ist zu lang. Es dürfen nur ' + n + ' ' + w + ' sein.', missing: (n, w) => n === 1 ? 'Es fehlt noch 1 Zeichen.' : 'Es fehlen noch ' + n + ' ' + w + '.', okWin: 'Vollständig, keine Tippfehler gefunden.', okMac: 'Vollständig. Vergleiche ihn nach dem Druck noch einmal.',
+    hidden: 'Hier steckt ein Leerzeichen am Rand oder ein unsichtbares Zeichen. Auf Papier sieht man das nicht. Entferne es oder notiere es in der Anleitung.',
+    tipCodes: 'Jeder Code steht in einer eigenen Zeile.', tipOther: 'Vergleiche nach dem Druck jedes Zeichen.', full: 'Das ist zu viel Text für eine Karte. Kürze die Anleitung oder verteile den Schlüssel auf zwei Karten.',
+    fullSize: n => '„' + n + '“ passt nicht in diese Größe. Wähle eine größere.', badSize: 'Breite: 45 bis 190 mm. Höhe: 45 bis 248 mm.', early: 'Bitte erst alle drei Schritte abschließen.',
+    types: {
+      win: { tile: 'Windows-PC oder USB-Stick', sub: '48 Ziffern, heißt dort „BitLocker“', kind: 'BitLocker-Wiederherstellungsschlüssel', name: 'Windows-PC', eg: 'zum Beispiel „Laptop von Anna“', h: 'Füge den Schlüssel für Windows ein.', lead: '48 Ziffern oder einfach der ganze Text der Datei.', label: 'Dein Schlüssel',
+        help: '<p>Such im Startmenü nach <b>BitLocker</b> und öffne <b>BitLocker verwalten</b>. Beim Laufwerk gibt es <b>Wiederherstellungsschlüssel sichern</b>. Speichere ihn als Datei, öffne sie und kopiere alles.</p><p>Nichts gefunden? Oft liegt der Schlüssel in deinem Microsoft-Konto. Öffne <b>aka.ms/myrecoverykey</b> und melde dich an. Bei einem Arbeitsgerät hilft die IT-Abteilung.</p>',
+        guide: 'Wenn Windows nach dem Wiederherstellungsschlüssel fragt: Blöcke 1 bis 8 der Reihe nach eintippen. Bei USB-Sticks vorher „Weitere Optionen“ wählen.' },
+      mac: { tile: 'Mac', sub: '24 Zeichen, heißt dort „FileVault“', kind: 'FileVault-Wiederherstellungsschlüssel', name: 'Mac', eg: 'zum Beispiel „MacBook von Anna“', h: 'Füge den Schlüssel für deinen Mac ein.', lead: '24 Buchstaben und Ziffern.', label: 'Dein Schlüssel',
+        help: '<p>Ab macOS 26: Öffne die App <b>Passwörter</b> und such nach <b>Wiederherstellungsschlüssel</b> oder dem Namen deines Macs. Klick auf den Schlüssel, um ihn zu kopieren.</p><p>Bei älteren Macs erscheint er nur, wenn du FileVault einschaltest. Hast du ihn nicht notiert, such in den Einstellungen nach <b>FileVault</b> und schalte es aus und wieder ein. Du bekommst einen neuen Schlüssel, der alte gilt nicht mehr.</p>',
+        guide: 'Auf das Fragezeichen neben dem Passwortfeld klicken. Fehlt es, bis zu dreimal ein Passwort eingeben. Der Meldung zum Zurücksetzen folgen und Blöcke 1 bis 6 eingeben. Danach neues Passwort festlegen.' },
+      codes: { tile: 'Backup-Codes', sub: 'für ein Konto, zum Beispiel Google', kind: 'Backup-Codes', name: 'Mein Konto', eg: 'zum Beispiel „Google-Konto“', h: 'Füge deine Backup-Codes ein.', lead: 'Damit kommst du auch ohne Handy ins Konto.', label: 'Deine Codes, einer pro Zeile',
+        help: '<p>Melde dich bei dem Konto an und such in den Einstellungen nach <b>Zwei-Faktor</b> oder <b>Bestätigung in zwei Schritten</b>. Dort heißen sie meist <b>Backup-Codes</b> oder <b>Wiederherstellungscodes</b>.</p>',
+        guide: 'Beim Anmelden statt des Handy-Codes einen dieser Codes eingeben. Meist gilt jeder nur einmal: benutzte Codes durchstreichen.' },
+      pass: { tile: 'Passwort', sub: 'zum Beispiel für den Passwortmanager', kind: 'Passwort', name: 'Mein Passwort', eg: 'zum Beispiel „Passwortmanager“', h: 'Gib das Passwort ein.', lead: 'Es wird genau so gedruckt.', label: 'Passwort', guide: 'Groß- und Kleinschreibung beachten.' },
+      other: { tile: 'Etwas anderes', sub: 'jeder Schlüssel oder geheime Text', kind: 'Schlüssel', name: 'Mein Schlüssel', eg: 'damit du ihn später wiedererkennst', h: 'Füge deinen Schlüssel ein.', lead: 'Er wird genau so gedruckt.', label: 'Dein Schlüssel', guide: '' },
+      auto: { kind: 'Schlüssel', name: 'Mein Schlüssel', eg: 'damit du ihn später wiedererkennst', h: 'Füge ein, was du hast.', lead: 'Salvarta versucht zu erkennen, was es ist.', label: 'Dein Schlüssel oder Text', guide: '' }
+    }
+  },
+  en: {
+    code: 'EN', locale: 'en-GB', steps: ['Choose', 'Paste', 'Print'], theme: 'Light or dark', preview: 'Preview', paper: 'Paper',
+    h1: 'What do you want to back up?', lead1: 'Salvarta prints an extra backup for emergencies, not a password list.', motto: 'Salvarta. Your emergency key on paper.', unsure: 'I don’t know what I have', howto: 'How it works',
+    whyT: 'Why on paper?',
+    why1: 'If your device breaks or you forget your password, the recovery key is often the only way back to your data. If you lose it, even the manufacturer usually can’t replace it.',
+    why2: 'That is why it should exist more than once, in separate places:',
+    places: [['1. Digital', 'in your password manager, for example'], ['2. On paper', 'locked away, where only you can get to it'], ['3. Once more', 'ideally in another building']],
+    rules: [['Passwords belong in a password manager.', 'Paper is mainly for what gets you back in during an emergency: the master password and your recovery keys.'], ['Whoever finds the card has your key.', 'Lock it away, in a safe for example. It never belongs on your monitor or under your keyboard.'], 'Never keep it with the device, and don’t take a photo of it.'],
+    tour: [['Choose', 'Pick what you want to back up.'], ['Paste', 'Paste the key. The card fills itself in.'], ['Print', 'Set the paper and size, with a cover if you like.'], ['Cut out', 'Cut along the dashed line.'], ['Store', 'Glue it into a notebook or keep it as a sturdy card. Then lock it away.']],
+    m1: 'Windows PC', m2: 'Mac', m3: 'Backup codes', z1: 'For a notebook', z2: 'Bank card', z3: 'Custom size', z4: 'Card · 80 × 120 mm', w1: 'In a notebook', w2: 'As a sturdy card', z5: 'Card · 85.6 × 54 mm', o2: 'Card size', o3: 'Cover', o4: 'More cards',
+    ready: 'Have ready: printer, scissors, glue', pause: 'Pause', play: 'Play', resume: 'Resume', again: 'Play again',
+    local: 'Not saved and not sent.', sample: 'Insert an example', nameL: 'What is it for?', where: 'Where do I find this?',
+    asof: 'As of December 2026. Menus may be renamed later, but the search terms should still help.', more: 'More options', date: 'Date', page: 'Notebook page',
+    idL: 'Key ID', idH: '(helps tell keys apart)', guideL: 'Emergency instructions', picL: 'Your own picture instead of the icon', nopic: 'Remove',
+    picN: 'PNG, JPG or SVG. The size is adjusted automatically.', picOk: 'Picture adjusted.', picSmall: 'This picture is very small and may look blurry.', picBad: 'This picture can’t be read. Please use PNG or JPG.',
+    next: 'Continue to print', back: 'Back', h3: 'Print your card.', lead3: 'Then cut along the dashed line.', lead3n: 'All cards are printed together.',
+    printer: 'Use your own printer. Printers at work or in a copy shop may store what you print.', print: 'Print', another: 'Add another card',
+    keepQ: 'How do you want to keep the card?',
+    uses: {
+      book: { t: 'In a notebook', s: '80 × 120 mm', tip: 'Fits a 9 × 13 cm notebook (3.5 × 5 in). Cut it out and glue it in.', cut: ['Cut out and glued in', 'The card is firmly in the notebook and every character is readable.'] },
+      solid: { t: 'As a sturdy card', s: '85.6 × 54 mm, like a bank card', tip: 'Use thicker paper. Check first which paper weight your printer can handle.', cut: ['Cut out', 'The card is finished and no character is cut off.'] },
+      own: { t: 'Another size', s: 'such as A7 or your own measurements', tip: 'All cards on the sheet get the same size.', cut: ['Cut out', 'The card is finished and no character is cut off.'] }
+    },
+    sizeL: 'Card size', wL: 'Width in mm', hL: 'Height in mm', sizes: { heft: 'Standard, 80 × 120 mm', a7: 'A7, 74 × 105 mm', a6: 'A6 landscape, 148 × 105 mm', bank: 'Bank card, 85.6 × 54 mm', own: 'Custom size' },
+    coverL: 'Also print a cover for a notebook', ctitleL: 'Title', ctitle: 'Key notebook', csub: 'Recovery keys and emergency codes', ownerL: 'Belongs to', begun: 'Started', toneL: 'Colour', tones: ['Pine green', 'Ink blue', 'Wine red', 'Black'],
+    doneB: 'All done.', doneT: 'Close this window now and the key is gone from here. Nothing was saved.', restart: 'Start over', open: 'To do', did: 'Done',
+    checks: [['Size is right', 'The line at the bottom of the sheet is exactly 100 mm (3.94 in) long. If not, choose 100% in the print window.'], ['Key compared', 'The card matches the original, character by character.'], ['Safe place found', 'The card is not kept with the device, but in a locked drawer, for example.']],
+    safe: 'Stays on your device', dlgT: 'Your key stays with you', dlg1: 'Salvarta is a single file and runs only in your browser.', dlg2: 'It sends nothing over the internet and saves nothing.', dlg3: 'Try it: turn off your Wi-Fi. Everything keeps working.', close: 'Got it',
+    capCard: s => 'Your card, ' + s, capSheet: n => n === 1 ? 'This is how your sheet prints.' : 'This is how your ' + n + ' sheets print.', cid: 'Key ID', ruler: 'Check line: exactly 100 mm (3.94 in). If not, reprint at 100%.',
+    of: (n, w) => 'of ' + n + ' ' + w, digits: 'digits', chars: 'characters', codeN: n => n === 1 ? 'code' : 'codes',
+    empty: 'Paste your key first.', raw: 'Will be printed exactly like this, without checking.', looks: { win: 'This looks like a Windows (BitLocker) key.', mac: 'This looks like a Mac (FileVault) key.' }, change: 'Switch card', anyway: 'Print it anyway',
+    onlyWin: 'A Windows key contains only digits. There is other text in here.', onlyMac: 'A Mac key contains only the letters A to Z and digits.',
+    typo: b => 'There is a typo in block' + (b.length > 1 ? 's ' : ' ') + b.join(', ') + '. Please compare again.', typoMac: b => 'Check block' + (b.length > 1 ? 's ' : ' ') + b.join(', ') + ': Mac keys never contain I, S, 1 or 0.',
+    long: (n, w) => 'This is too long. It should be ' + n + ' ' + w + '.', missing: (n, w) => n === 1 ? '1 character is missing.' : n + ' ' + w + ' are missing.', okWin: 'Complete, no typos found.', okMac: 'Complete. Compare it once more after printing.',
+    hidden: 'There is a space at the edge or an invisible character. You can’t see that on paper. Remove it or mention it in the instructions.',
+    tipCodes: 'Put each code on its own line.', tipOther: 'Compare every character after printing.', full: 'That is too much text for one card. Shorten the instructions or split the key across two cards.',
+    fullSize: n => '“' + n + '” doesn’t fit this size. Choose a larger one.', badSize: 'Width: 45 to 190 mm. Height: 45 to 248 mm.', early: 'Please finish all three steps first.',
+    types: {
+      win: { tile: 'Windows PC or USB drive', sub: '48 digits, called “BitLocker”', kind: 'BitLocker recovery key', name: 'Windows PC', eg: 'for example “Anna’s laptop”', h: 'Paste your Windows key.', lead: '48 digits, or simply all the text from the file.', label: 'Your key',
+        help: '<p>Search the Start menu for <b>BitLocker</b> and open <b>Manage BitLocker</b>. Next to the drive, choose <b>Back up your recovery key</b>. Save it as a file, open it and copy everything.</p><p>Nothing there? The key is often stored in your Microsoft account. Open <b>aka.ms/myrecoverykey</b> and sign in. For a work device, ask your IT department.</p>',
+        guide: 'When Windows asks for the recovery key: type blocks 1 to 8 in order. For USB drives, choose “More options” first.' },
+      mac: { tile: 'Mac', sub: '24 characters, called “FileVault”', kind: 'FileVault recovery key', name: 'Mac', eg: 'for example “Anna’s MacBook”', h: 'Paste your Mac key.', lead: '24 letters and digits.', label: 'Your key',
+        help: '<p>macOS 26 or later: open the <b>Passwords</b> app and search for <b>recovery key</b> or the name of your Mac. Click the key to copy it.</p><p>Older Macs show it only when you turn on FileVault. If you didn’t write it down, search the settings for <b>FileVault</b>, turn it off and on again. You get a new key and the old one stops working.</p>',
+        guide: 'Click the question mark next to the password field. If there is none, enter a password up to three times. Follow the reset message and enter blocks 1 to 6. Then set a new password.' },
+      codes: { tile: 'Backup codes', sub: 'for an account, such as Google', kind: 'Backup codes', name: 'My account', eg: 'for example “Google account”', h: 'Paste your backup codes.', lead: 'They let you sign in without your phone.', label: 'Your codes, one per line',
+        help: '<p>Sign in to the account and search its settings for <b>two-factor</b> or <b>2-step verification</b>. They are usually called <b>backup codes</b> or <b>recovery codes</b>.</p>',
+        guide: 'When signing in, enter one of these codes instead of the code from your phone. Most work only once: cross out used codes.' },
+      pass: { tile: 'Password', sub: 'such as for your password manager', kind: 'Password', name: 'My password', eg: 'for example “Password manager”', h: 'Enter the password.', lead: 'It is printed exactly as typed.', label: 'Password', guide: 'Upper and lower case matter.' },
+      other: { tile: 'Something else', sub: 'any key or secret text', kind: 'Key', name: 'My key', eg: 'so you recognise it later', h: 'Paste your key.', lead: 'It is printed exactly as typed.', label: 'Your key', guide: '' },
+      auto: { kind: 'Key', name: 'My key', eg: 'so you recognise it later', h: 'Paste what you have.', lead: 'Salvarta tries to work out what it is.', label: 'Your key or text', guide: '' }
+    }
+  }
+};
+const TYPE = { win: { icon: 'drive', big: 1, n: 8, len: 6, ph: '123456-123456-123456-…' }, mac: { icon: 'mac', big: 1, n: 6, len: 4, ph: 'ABCD-2345-EFGH-…' }, codes: { icon: 'codes', ph: 'abcd-1234\nefgh-5678' }, pass: { icon: 'pass', ph: '' }, other: { icon: 'key', ph: '' }, auto: { icon: 'key', ph: '' } };
+const SIZE = { heft: [80, 120], a7: [74, 105], a6: [148, 105], bank: [85.6, 54] };
+const TONES = ['#143d36', '#1b3358', '#5a1f2b', '#222222'];
+const AREA = { x: 10, y: 10, w: 190, h: 248, gap: 8, min: 45 };
+
+const pref = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+let lang = /^de/i.test(pref) ? 'de' : 'en', L = TEXT[lang];
+let letter = /-(US|CA|MX)$/i.test(pref);
+const today = () => new Date().toLocaleDateString(L.locale, lang === 'de' ? { day: '2-digit', month: '2-digit', year: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' });
+const fresh = t => ({ type: t, key: '', name: '', id: '', page: '', date: today(), guide: L.types[t].guide, pic: '', picN: 'picN', raw: false });
+let use = 'book', step = 1, c = fresh('win'), chosen = false, done = [], wasOk = false;
+const size = { pick: 'heft', w: 80, h: 120, bad: false };
+const cover = { on: false, title: '', owner: '', tone: TONES[0] };
+const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mm = v => lang === 'de' ? String(v).replace('.', ',') : String(v);
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+/* ---------- Detect and check ---------- */
+const BL = /(?:^|\D)(\d{6}(?:\s*-\s*\d{6}){7})(?!\d)/;
+const FV = /^[A-Z0-9]{4}(?:[\s-]+[A-Z0-9]{4}){5}$/i;
+const GUID = /[0-9a-f]{8}(?:\s*-\s*[0-9a-f]{4}){3}\s*-\s*[0-9a-f]{12}/i;
+const lines = k => k.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+// Passwords and free text are kept exactly as typed. Only codes and key files are trimmed line by line.
+const exact = x => x.type === 'pass' || x.type === 'other';
+const rows = x => exact(x) ? x.key.replace(/^[\r\n]+|[\r\n]+$/g, '').split(/\r?\n/) : lines(x.key);
+// Spaces at the edge of a line, tabs and zero-width characters cannot be seen on paper.
+const hidden = k => /^[^\S\r\n]|[^\S\r\n]$|[\t\u00a0\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/m.test(k);
+const bare = x => x.type === 'win' ? x.key.replace(/\D/g, '') : x.key.replace(/[\s-]/g, '').toUpperCase();
+function detect(k) {
+  if (BL.test(k)) return 'win';
+  if (FV.test(k.trim())) return 'mac';
+  return lines(k).length > 1 ? 'codes' : null;
+}
+// BitLocker: every block is divisible by 11 and below 720896. FileVault: no I, S, 1 or 0, according to Apple.
+const wrong = (t, v) => t === 'win' ? v.length === 6 && (+v % 11 !== 0 || +v >= 720896) : /[IS10]/.test(v);
+const parts = x => { const T = TYPE[x.type], s = bare(x); return Array.from({ length: T.n }, (_, i) => s.slice(i * T.len, (i + 1) * T.len)); };
+function check() {
+  const k = c.key.trim(), t = c.type, T = TYPE[t], unit = t === 'win' ? L.digits : L.chars;
+  if (!k) return { ok: false, text: '' };
+  if (c.raw) return { ok: true, text: L.raw };
+  const d = detect(k), strict = !!T.n;
+  if ((d === 'win' || d === 'mac') && t !== d) return { ok: !strict, cls: 'bad', sw: d, text: L.looks[d] };
+  if (exact(c) && hidden(c.key)) return { ok: true, cls: 'bad', text: L.hidden };
+  if (!strict) return { ok: true, text: t === 'codes' ? L.tipCodes : L.tipOther };
+  const n = bare(c), all = T.n * T.len;
+  if (t === 'win' ? /[^\d\s-]/.test(k) : /[^A-Z0-9]/.test(n)) return { ok: false, cls: 'bad', text: t === 'win' ? L.onlyWin : L.onlyMac };
+  const bad = parts(c).map((v, i) => wrong(t, v) ? i + 1 : 0).filter(Boolean);
+  if (bad.length) return { ok: false, cls: 'bad', text: t === 'win' ? L.typo(bad) : L.typoMac(bad) };
+  if (n.length > all) return { ok: false, cls: 'bad', text: L.long(all, unit) };
+  if (n.length < all) return { ok: false, text: L.missing(all - n.length, unit) };
+  return { ok: true, cls: 'ok', text: t === 'win' ? L.okWin : L.okMac };
+}
+
+/* ---------- Card ---------- */
+function list(items, cols, wrap, blank) {
+  const ol = el('ol', 'c-key list' + (wrap ? ' wrap' : ''));
+  ol.style.setProperty('--cols', cols);
+  ol.style.setProperty('--rows', Math.ceil(items.length / cols));
+  items.forEach((t, i) => { const li = el('li'); li.append(el('span', '', i + 1), el('b', blank && t.indexOf('·') >= 0 ? 'empty' : '', t)); ol.append(li); });
+  return ol;
+}
+function keyView(x) {
+  const T = TYPE[x.type], wide = size.w > size.h;
+  if (T.n && !x.raw) return list(parts(x).map(v => v.padEnd(T.len, '·')), wide ? (T.n === 8 ? 4 : 3) : 2, false, true);
+  const l = rows(x);
+  if (!x.key.trim()) return x.type === 'codes' ? list(Array(6).fill('········'), wide ? 3 : 2, false, true) : el('div', 'c-key text');
+  if (l.length > 1 || x.type === 'codes') { const short = Math.max(...l.map(v => v.length)) <= 14; return list(l, short ? (wide ? 3 : 2) : 1, !short); }
+  return el('div', 'c-key text', l[0]);
+}
+function box(cls) { const a = el('article', 'card' + cls); a.style.width = size.w + 'mm'; a.style.height = size.h + 'mm'; return a; }
+// Shrink the font, then the spacing, until everything fits. Otherwise the card counts as too full.
+function fit(a, t, from, to) {
+  $('measure').replaceChildren(a);
+  const over = () => a.scrollHeight > a.clientHeight || a.scrollWidth > a.clientWidth || [...a.querySelectorAll('.list:not(.wrap) li')].some(l => l.scrollWidth > l.clientWidth);
+  a.dataset.full = 'yes';
+  search: for (const tight of [false, true]) {
+    a.classList.toggle('tight', tight);
+    for (let s = from; s >= to - (tight ? 2 : 0); s -= .5) { t.style.fontSize = s + 'pt'; if (!over()) { a.dataset.full = ''; break search; } }
+  }
+  a.remove();
+  return a;
+}
+const label = x => x.name.trim() || L.types[x.type].name;
+function card(x) {
+  const a = box(''), h = el('div', 'c-head'), d = el('div'), k = keyView(x);
+  d.append(el('div', 'c-kind', L.types[x.type].kind), el('div', 'c-name', label(x)));
+  h.append(d);
+  if (x.pic) { const i = el('img'); i.src = x.pic; i.alt = ''; h.append(i); } else h.insertAdjacentHTML('beforeend', ICON[TYPE[x.type].icon]);
+  a.append(h, el('div', 'c-rule'), k);
+  if (x.id.trim()) { const i = el('div', 'c-id', L.cid); i.append(el('code', '', x.id.trim())); a.append(i); }
+  a.append(el('div', 'c-guide', x.guide.trim()));
+  const f = el('div', 'c-foot'); f.append(el('span', '', x.date), el('b', '', x.page)); a.append(f);
+  return fit(a, k, 15, 9);
+}
+function coverCard() {
+  const a = box(' cover'), NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), key = document.createElementNS(NS, 'path'), cut = document.createElementNS(NS, 'path');
+  let d = 'M24 13 A18 18 0 1 0 24 49 A18 18 0 0 0 38.5 41.7 L42 41.7', x = 42;
+  const cuts = [38.2, 40.8, 36.4, 41.2, 38.6, 35.6, 40.2];
+  for (let i = 0; x < 420; i++) { const y = cuts[i % cuts.length]; d += ' L' + (x + 3.2) + ' ' + y + ' L' + (x + 5.8) + ' ' + y; x += 5.8; }
+  d += ' L' + x + ' 24.5 L40.8 24.5 A18 18 0 0 0 24 13 Z M15.5 26 A5 5 0 1 1 15.5 36 A5 5 0 1 1 15.5 26 Z';
+  s.setAttribute('viewBox', '0 0 80 62'); s.setAttribute('preserveAspectRatio', 'xMinYMid meet'); s.setAttribute('aria-hidden', 'true');
+  s.style.height = size.h * (size.w > size.h ? .42 : .517) + 'mm'; s.style.background = cover.tone;
+  key.setAttribute('d', d); key.setAttribute('fill', '#fff'); key.setAttribute('fill-rule', 'evenodd');
+  cut.setAttribute('d', 'M37 30 H' + x); cut.setAttribute('stroke', cover.tone); cut.setAttribute('stroke-width', '1.1');
+  s.append(key, cut);
+  const t = el('div', 'v-title', cover.title.trim() || L.ctitle), dl = el('dl');
+  [[L.ownerL, cover.owner], [L.begun, today()]].forEach(([p, q]) => { const r = el('div'); r.append(el('dt', '', p), el('dd', '', q)); dl.append(r); });
+  a.append(s, t, el('div', 'v-sub', L.csub), dl);
+  return fit(a, t, 23, 11);
+}
+
+/* ---------- Sheets: equal cards in a grid, fixed millimetres ---------- */
+function sheets() {
+  const all = done.concat(c).map(card);
+  if (cover.on) all.unshift(coverCard());
+  const E = 1e-6, cols = Math.max(1, Math.floor((AREA.w + AREA.gap) / (size.w + AREA.gap) + E)), rows = Math.max(1, Math.floor((AREA.h + AREA.gap) / (size.h + AREA.gap) + E)), per = cols * rows, out = [];
+  for (let i = 0; i < all.length; i += per) {
+    const s = el('div', 'sheet');
+    all.slice(i, i + per).forEach((a, n) => { a.style.left = AREA.x + (n % cols) * (size.w + AREA.gap) + 'mm'; a.style.top = AREA.y + Math.floor(n / cols) * (size.h + AREA.gap) + 'mm'; s.append(a); });
+    const r = el('div', 'ruler'); r.append(el('span', '', L.ruler)); s.append(r);
+    out.push(s);
+  }
+  return out;
+}
+function problem(list) {
+  if (size.bad) return L.badSize;
+  for (const s of list) for (const a of s.querySelectorAll('.card')) if (a.dataset.full) return L.fullSize((a.querySelector('.c-name') || a.querySelector('.v-title')).textContent);
+  return '';
+}
+
+/* ---------- Preview: scales the very elements that get printed ---------- */
+function preview(travel) {
+  $('tour').hidden = step !== 1; $('room').hidden = step === 1;
+  $('stage').setAttribute('aria-label', step === 1 ? L.howto : L.preview);
+  if (step === 1) { $('view').replaceChildren(); $('caption').textContent = L.ready; return; }
+  const v = $('view'), room = $('room'), cards = v.querySelectorAll('.card'), old = travel && cards.length ? cards[cards.length - 1].getBoundingClientRect() : null;
+  v.className = letter && step === 3 ? 'letter' : '';
+  v.style.transform = 'none';
+  if (step === 3) {
+    const all = sheets(), p = problem(all);
+    v.replaceChildren(...all);
+    $('caption').textContent = L.capSheet(all.length);
+    $('stop').hidden = !p; $('stop').innerHTML = ICON.bad; $('stop').append(el('span', '', p));
+    $('print').disabled = !!p;
+  } else {
+    v.replaceChildren(card(c));
+    $('caption').textContent = L.capCard(mm(size.w) + ' × ' + mm(size.h) + ' mm');
+  }
+  const one = v.firstElementChild, w = one.offsetWidth, h = one.offsetHeight, total = v.offsetHeight;
+  const s = Math.max(.2, Math.min(1.35, (room.clientWidth - 64) / w, (room.clientHeight - 48) / h));
+  $('frame').style.width = w * s + 'px';
+  $('frame').style.height = total * s + 'px';
+  v.style.transform = 'scale(' + s + ')';
+  if (!old || calm()) return;
+  const all = v.querySelectorAll('.card'), now = all[all.length - 1];
+  if (!now.animate) return;
+  const r = now.getBoundingClientRect();
+  now.animate([{ transformOrigin: '0 0', transform: 'translate(' + (old.left - r.left) / s + 'px,' + (old.top - r.top) / s + 'px) scale(' + old.width / r.width + ')' }, { transformOrigin: '0 0', transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+function meter() {
+  const T = TYPE[c.type], segs = $('segs'), strict = T.n && !c.raw;
+  segs.hidden = !strict;
+  if (strict) {
+    if (segs.children.length !== T.n) segs.replaceChildren(...Array.from({ length: T.n }, () => { const d = el('div'); d.append(el('i')); return d; }));
+    parts(c).forEach((p, i) => { const d = segs.children[i]; d.firstChild.style.setProperty('--v', p.length / T.len); d.className = wrong(c.type, p) ? 'err' : ''; });
+    $('num').textContent = Math.min(bare(c).length, 999);
+    $('unit').textContent = L.of(T.n * T.len, c.type === 'win' ? L.digits : L.chars);
+  } else {
+    const n = lines(c.key).length, codes = c.type === 'codes';
+    $('num').textContent = codes ? n : c.key.trim().length;
+    $('unit').textContent = codes ? L.codeN(n) : L.chars;
+  }
+}
+function linkBtn(text, fn) { const b = el('button', 'link', text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+function say(cls, text, extra) {
+  const s = $('state');
+  s.className = 'state ' + (cls || ''); s.replaceChildren();
+  if (cls) s.insertAdjacentHTML('beforeend', ICON[cls]);
+  const d = el('div', '', text + (extra.length ? ' ' : '')); d.append(...extra); s.append(d);
+}
+const anyway = () => linkBtn(L.anyway, () => { c.raw = true; status(); preview(); $('next').focus(); });
+function status() {
+  meter();
+  const s = check(), extra = [];
+  if (s.sw) extra.push(linkBtn(L.change, () => retype(s.sw)));
+  if (s.cls === 'bad' && !s.ok) extra.push(anyway());
+  say(s.cls, s.text, extra);
+  if (s.cls === 'ok' && !wasOk) $('state').classList.add('fresh');
+  wasOk = s.cls === 'ok';
+  return s;
+}
+function retype(t) {
+  if (c.guide === L.types[c.type].guide) c.guide = L.types[t].guide;
+  c.type = t; c.raw = false; fill(); status(); preview(); $('key').focus();
+}
+function fill() {
+  const t = L.types[c.type];
+  $('h2').textContent = t.h; $('lead2').textContent = t.lead; $('keyL').textContent = t.label; $('key').placeholder = TYPE[c.type].ph; $('nameH').textContent = t.eg;
+  $('where').hidden = !t.help; $('whereB').innerHTML = t.help || '';
+  ['key', 'name', 'date', 'page', 'id', 'guide'].forEach(f => { $(f).value = c[f]; });
+  $('sample').hidden = c.type === 'auto'; $('pic').value = ''; picNote();
+}
+function picNote() { $('picN').textContent = L[c.picN]; $('nopic').hidden = !c.pic; }
+function go(n, stay) {
+  step = n; $('out').replaceChildren();
+  if (n !== 1) halt();
+  [1, 2, 3].forEach(i => { $('s' + i).hidden = i !== n; });
+  $('steps').replaceChildren(...L.steps.map((t, i) => {
+    const li = el('li', i + 1 === n ? 'now' : ''), b = el('button', '', i + 1 + '. ' + t);
+    b.type = 'button'; b.disabled = i + 1 > n; if (i + 1 === n) b.setAttribute('aria-current', 'step');
+    b.addEventListener('click', () => { if (i + 1 < step) go(i + 1); }); li.append(b); return li;
+  }));
+  if (n === 2) { fill(); status(); }
+  if (n === 3) {
+    $('lead3').textContent = done.length || cover.on ? L.lead3n : L.lead3;
+    if (!stay) document.querySelectorAll('#checks input').forEach(x => { x.checked = false; });
+    ticks(); paper(); extras();
+  }
+  preview(n === 3 && !stay);
+  if (stay) return;
+  scrollTo(0, 0);
+  if (n > 1 || chosen) $('s' + n).querySelector('h1').focus({ preventScroll: true });
+}
+function paper() {
+  $('a4').setAttribute('aria-pressed', !letter); $('letter').setAttribute('aria-pressed', letter);
+  $('paperstyle').textContent = '@page { size: ' + (letter ? 'letter' : 'A4') + ' portrait; margin: 0; }';
+}
+function checklist() {
+  const ticked = [...document.querySelectorAll('#checks input')].map(x => x.checked), all = L.checks.slice();
+  all.splice(2, 0, L.uses[use].cut);
+  $('checks').replaceChildren(...all.map(([t, s], n) => {
+    const li = el('li'), l = el('label'), i = el('input'), d = el('span');
+    i.type = 'checkbox'; i.checked = !!ticked[n]; i.addEventListener('change', ticks);
+    d.append(el('b', '', t), el('small', '', s)); l.append(i, d, el('span', 'tag')); li.append(l); return li;
+  }));
+  ticks();
+}
+function setSize(k) {
+  size.pick = k; size.bad = false;
+  if (SIZE[k]) { size.w = SIZE[k][0]; size.h = SIZE[k][1]; }
+  $('wr').value = mm(size.w); $('hr').value = mm(size.h);
+}
+// The purpose sets size, tip and checklist. A sturdy card has no cover.
+function setUse(k) {
+  use = k;
+  if (k === 'book') setSize('heft');
+  if (k === 'solid') { setSize('bank'); cover.on = false; }
+  checklist(); extras(); preview();
+}
+function extras() {
+  [...$('uses').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.use === use));
+  $('useTip').textContent = L.uses[use].tip; $('sizeBox').hidden = use !== 'own'; $('coverBox').hidden = use === 'solid';
+  $('lead3').textContent = done.length || cover.on ? L.lead3n : L.lead3;
+  $('size').value = size.pick; $('own').hidden = size.pick !== 'own';
+  $('cover').checked = cover.on; $('coverF').hidden = !cover.on;
+  $('ctitle').value = cover.title; $('ctitle').placeholder = L.ctitle; $('owner').value = cover.owner; $('tone').value = cover.tone;
+}
+function ticks() {
+  const all = [...document.querySelectorAll('#checks input')];
+  all.forEach(x => { x.parentElement.querySelector('.tag').textContent = x.checked ? L.did : L.open; });
+  $('finish').hidden = all.some(x => !x.checked);
+}
+function start(t) { if (!chosen || c.type !== t) c = Object.assign(fresh(t), { key: chosen ? c.key : '', name: chosen ? c.name : '' }); chosen = true; go(2); }
+
+/* ---------- Tour: plays once, then stops ---------- */
+// Timeline: step, phase within the step, duration in milliseconds.
+const FRAMES = [[1, 1, 3500], [2, 1, 3500], [3, 1, 850], [3, 2, 850], [3, 3, 850], [3, 4, 950], [4, 1, 2500], [4, 2, 1000], [5, 1, 1200], [5, 2, 1100], [5, 3, 1200]]; // 3.5 seconds per step
+const SIGN = { pause: '<path d="M7 5v14M17 5v14" stroke-width="4"/>', go: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>', again: '<path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v5h5" stroke-width="2.400"/>' };
+let at = 0, mode = 'stop', timer = 0, left = 0, since = 0, only = false, seen = false;
+const moves = () => $('tour').getAnimations ? $('tour').getAnimations({ subtree: true }) : [];
+const lastOf = n => FRAMES.map(f => f[0]).lastIndexOf(n);
+function draw() {
+  const n = FRAMES[at][0], t = $('tour'), end = at === FRAMES.length - 1;
+  t.style.setProperty('--d', FRAMES.reduce((sum, f) => sum + (f[0] === n ? f[2] : 0), 0) + 'ms');
+  t.dataset.s = n; t.dataset.p = FRAMES[at][1];
+  t.classList.toggle('playing', mode !== 'stop');
+  $('says').setAttribute('aria-live', mode === 'play' && !only ? 'off' : 'polite');
+  [...$('tabs').children].forEach((b, i) => { b.className = i + 1 === n ? 'cur' : i + 1 < n ? 'past' : ''; b.setAttribute('aria-pressed', i + 1 === n); $('says').children[i].className = b.className; });
+  const [sign, text] = mode === 'play' ? ['pause', L.pause] : mode === 'pause' ? ['go', L.resume] : end ? ['again', L.again] : ['go', L.play];
+  $('play').innerHTML = svg(SIGN[sign]); $('play').append(text);
+}
+function wait(ms) { left = ms; since = performance.now(); timer = setTimeout(next, ms); }
+function next() {
+  if (at === FRAMES.length - 1 || (only && FRAMES[at + 1][0] !== FRAMES[at][0])) return halt();
+  at++; draw(); wait(FRAMES[at][2]);
+}
+function halt() { clearTimeout(timer); moves().forEach(a => a.finish()); mode = 'stop'; at = lastOf(FRAMES[at][0]); draw(); }
+function jump(i, single) {
+  clearTimeout(timer); moves().forEach(a => a.finish());
+  seen = true; only = single; mode = 'stop'; at = i; draw();
+  void $('tour').offsetWidth; // restarts the progress bar
+  mode = 'play'; draw(); wait(FRAMES[at][2]);
+}
+// Pausing freezes picture, bar and remaining time at this exact point.
+function toggle() {
+  if (mode === 'play') { clearTimeout(timer); left = Math.max(0, left - (performance.now() - since)); mode = 'pause'; moves().forEach(a => a.pause()); draw(); }
+  else if (mode === 'pause') { mode = 'play'; moves().forEach(a => a.play()); draw(); wait(left); }
+  else jump(seen && at < FRAMES.length - 1 ? at + 1 : 0, false);
+}
+
+/* ---------- Language: replaces all fixed texts, keeps input ---------- */
+function speak() {
+  document.documentElement.lang = lang; document.title = L.motto.replace('. ', ' – ').replace(/\.$/, '');
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = L[e.dataset.t]; });
+  $('lang').textContent = lang === 'de' ? 'EN' : 'DE'; $('lang').setAttribute('aria-label', lang === 'de' ? 'EN, switch to English' : 'DE, auf Deutsch umstellen');
+  $('theme').setAttribute('aria-label', L.theme); $('paperG').setAttribute('aria-label', L.paper);
+  $('tiles').replaceChildren(...Object.keys(TYPE).map(t => {
+    const T = L.types[t], b = el('button', 'tile' + (TYPE[t].big ? ' big' : t === 'auto' ? ' wide' : '')), d = el('span'), p = el('span', 'pic');
+    b.type = 'button'; p.innerHTML = ICON[t === 'auto' ? 'ask' : TYPE[t].icon];
+    d.append(el('b', '', T.tile || L.unsure)); if (T.sub) d.append(el('small', '', T.sub));
+    b.append(p, d);
+    b.addEventListener('click', () => start(t));
+    return b;
+  }));
+  $('places').replaceChildren(...L.places.map(([a, b]) => { const li = el('li'); li.append(el('b', '', a), b); return li; }));
+  $('rules').replaceChildren(...L.rules.map(t => { const li = el('li'); if (Array.isArray(t)) li.append(el('b', '', t[0]), ' ' + t[1]); else li.append(t); return li; }));
+  if (!$('tabs').firstChild) $('tabs').append(...L.tour.map((_, i) => {
+    const b = el('button'); b.type = 'button'; b.dataset.n = i + 1; b.append(el('i'), el('span'));
+    b.addEventListener('click', () => { if (calm()) { seen = true; at = lastOf(i + 1); halt(); } else jump(FRAMES.findIndex(f => f[0] === i + 1), true); });
+    return b;
+  }));
+  L.tour.forEach(([t], i) => { $('tabs').children[i].lastChild.textContent = t; $('tabs').children[i].setAttribute('aria-label', t); });
+  $('says').replaceChildren(...L.tour.map(([a, t]) => { const q = el('p'); q.append(el('b', '', a + ': '), t); return q; }));
+  draw();
+  $('uses').replaceChildren(...Object.keys(L.uses).map(k => {
+    const U = L.uses[k], b = el('button'); b.type = 'button'; b.dataset.use = k; b.innerHTML = ICON[k];
+    b.append(el('b', '', U.t), el('small', '', U.s)); b.addEventListener('click', () => setUse(k)); return b;
+  }));
+  checklist();
+  $('size').replaceChildren(...Object.keys(L.sizes).map(k => { const o = el('option', '', L.sizes[k]); o.value = k; return o; }));
+  $('tone').replaceChildren(...TONES.map((v, i) => { const o = el('option', '', L.tones[i]); o.value = v; return o; }));
+}
+$('lang').addEventListener('click', () => {
+  const was = L, day = today();
+  lang = lang === 'de' ? 'en' : 'de'; L = TEXT[lang];
+  done.concat(c).forEach(x => { if (x.guide === was.types[x.type].guide) x.guide = L.types[x.type].guide; if (x.date === day) x.date = today(); });
+  $('wr').value = mm(size.w); $('hr').value = mm(size.h); size.bad = false;
+  speak(); go(step, true);
+});
+
+/* ---------- Controls ---------- */
+['key', 'name', 'date', 'page', 'id', 'guide'].forEach(f => $(f).addEventListener('input', () => {
+  c[f] = $(f).value;
+  if (f === 'key') {
+    c.raw = false;
+    if (c.type === 'auto') { const d = detect(c.key); if (d) { const pos = $('key').selectionStart; retype(d); $('key').setSelectionRange(pos, pos); } }
+    if (c.type === 'win') {
+      const k = c.key.match(BL), g = c.key.match(GUID);
+      if (k && k[1] !== c.key) { c.key = k[1].replace(/\s/g, ''); $('key').value = c.key; }
+      if (k && g) { c.id = g[0].replace(/\s/g, '').toUpperCase(); $('id').value = c.id; }
+    }
+    status();
+  }
+  preview();
+}));
+$('sample').addEventListener('click', () => {
+  const r = n => crypto.getRandomValues(new Uint32Array(1))[0] % n, ch = (a, n) => Array.from({ length: n }, () => a[r(a.length)]).join('');
+  const A = 'ABCDEFGHJKLMNPQRTUVWXYZ23456789', a = 'abcdefghjkmnpqrstuvwxyz23456789';
+  $('key').value = { win: () => Array.from({ length: 8 }, () => String(r(65535) * 11).padStart(6, '0')).join('-'), mac: () => Array.from({ length: 6 }, () => ch(A, 4)).join('-'), codes: () => Array.from({ length: 8 }, () => ch(a, 4) + '-' + ch(a, 4)).join('\n'), pass: () => 'Example-' + ch(a, 10), other: () => ch(A + a, 64) }[c.type]();
+  $('key').dispatchEvent(new Event('input'));
+});
+// Redraw the picture as PNG with at most 600 pixels. This also strips metadata and anything active inside an SVG.
+$('pic').addEventListener('change', () => {
+  const file = $('pic').files[0], x = c;
+  if (!file) return;
+  const end = (pic, note) => { if (pic) x.pic = pic; x.picN = note; if (x === c) { picNote(); preview(); } };
+  const r = new FileReader();
+  r.onerror = () => end('', 'picBad');
+  r.onload = () => {
+    const im = new Image();
+    im.onerror = () => end('', 'picBad');
+    im.onload = () => {
+      const vec = file.type === 'image/svg+xml', w = im.naturalWidth || 600, h = im.naturalHeight || 600, max = Math.max(w, h), s = vec ? 600 / max : Math.min(1, 600 / max), cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w * s)); cv.height = Math.max(1, Math.round(h * s));
+      const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, cv.width, cv.height);
+      end(cv.toDataURL('image/png'), !vec && max < 150 ? 'picSmall' : 'picOk');
+    };
+    im.src = r.result;
+  };
+  r.readAsDataURL(file);
+});
+$('nopic').addEventListener('click', () => { c.pic = ''; c.picN = 'picN'; $('pic').value = ''; picNote(); preview(); $('pic').focus(); });
+$('next').addEventListener('click', () => {
+  const s = status();
+  if (!c.key.trim()) { say('bad', L.empty, []); return $('key').focus(); }
+  if (!s.ok) { if (s.cls !== 'bad') say('bad', s.text, [anyway()]); return $('key').focus(); }
+  if (card(c).dataset.full && size.pick === 'heft') { say('bad', L.full, []); return $('key').focus(); }
+  go(3);
+});
+$('back').addEventListener('click', () => go(1));
+$('another').addEventListener('click', () => { done.push(c); c = fresh('win'); go(1); chosen = false; });
+$('a4').addEventListener('click', () => { letter = false; paper(); preview(); });
+$('letter').addEventListener('click', () => { letter = true; paper(); preview(); });
+$('size').addEventListener('change', () => {
+  setSize($('size').value); extras(); preview();
+});
+['wr', 'hr'].forEach(f => $(f).addEventListener('input', () => {
+  const num = s => /^\s*\d{1,3}([.,]\d{1,2})?\s*$/.test(s) ? +s.trim().replace(',', '.') : NaN, w = num($('wr').value), h = num($('hr').value);
+  size.bad = !(w >= AREA.min && w <= AREA.w && h >= AREA.min && h <= AREA.h);
+  if (!size.bad) { size.w = w; size.h = h; }
+  preview();
+}));
+$('cover').addEventListener('change', () => { cover.on = $('cover').checked; $('coverF').hidden = !cover.on; $('lead3').textContent = done.length || cover.on ? L.lead3n : L.lead3; preview(); });
+[['ctitle', 'title'], ['owner', 'owner'], ['tone', 'tone']].forEach(([f, k]) => $(f).addEventListener('input', () => { cover[k] = $(f).value; preview(); }));
+$('print').addEventListener('click', () => { fillPaper(); window.print(); });
+function fillPaper() {
+  const all = step === 3 ? sheets() : [], p = step === 3 ? problem(all) : L.early;
+  $('out').className = letter ? 'letter' : ''; $('out').replaceChildren(...(p ? [el('p', '', p)] : all));
+}
+// The print area is cleared when the step changes, not on afterprint: Safari on iOS fires that event while its dialog is still open.
+window.addEventListener('beforeprint', fillPaper);
+$('restart').addEventListener('click', () => { done = []; c = fresh('win'); Object.assign(cover, { on: false, title: '', owner: '', tone: TONES[0] }); use = 'book'; setSize('heft'); checklist(); fill(); extras(); go(1); chosen = false; });
+$('safe').addEventListener('click', () => $('dlg').showModal());
+$('close').addEventListener('click', () => $('dlg').close());
+const root = document.documentElement;
+root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+$('theme').addEventListener('click', () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; });
+window.addEventListener('resize', () => preview());
+$('play').addEventListener('click', toggle);
+$('tour').querySelector('svg').addEventListener('click', toggle);
+$('jump').addEventListener('click', () => $('stage').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }));
+speak(); go(1);
+// The tour starts by itself only when it is visible and motion is allowed.
+if (!calm() && window.IntersectionObserver) {
+  const eye = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { eye.disconnect(); if (step === 1 && !seen) jump(0, false); } }, { threshold: .5 });
+  eye.observe($('tour'));
+}
+</script>
+</body>
+</html>

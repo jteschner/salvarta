@@ -1,0 +1,20 @@
+{
+  "name": "salvarta",
+  "version": "0.9.0",
+  "private": true,
+  "description": "Development tooling for Salvarta. The app itself is the single file salvarta.html and has no dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "csp": "node scripts/csp.mjs --write",
+    "check": "node scripts/csp.mjs && eslint . && html-validate salvarta.html",
+    "test": "playwright test",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "eslint": "10.17.0",
+    "html-validate": "11.30.0"
+  }
+}
