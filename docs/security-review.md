@@ -1,6 +1,6 @@
 # Security review
 
-**Version:** 0.9.0 · **Date:** December 2026 · **Type:** self-review
+**Version:** 1.0.0 · **Date:** December 2026 · **Type:** self-review
 
 This review was done during development by the author together with an AI assistant (Claude by Anthropic): reading the whole script, static checks and automated tests in several browsers. **It is not an independent audit.** Everything below can be checked with the file and the tests in this repository.
 

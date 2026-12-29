@@ -1,6 +1,6 @@
 {
   "name": "salvarta",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Development tooling for Salvarta. The app itself is the single file salvarta.html and has no dependencies.",
   "license": "MIT",

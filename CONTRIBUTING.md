@@ -16,4 +16,4 @@ npm run check && npm test
 
 [AGENTS.md](AGENTS.md) lists the rules every change must respect.
 
-**Releasing:** raise the version in `package.json` and `salvarta.html`, update `CHANGELOG.md`, then push a tag such as `v0.9.1`. GitHub runs all tests, creates the checksum and the signed proof of origin and publishes the release.
+**Releasing:** raise the version in `package.json` and `salvarta.html`, update `CHANGELOG.md`, then push a tag such as `v1.0.1`. GitHub runs all tests, creates the checksum and the signed proof of origin and publishes the release.
