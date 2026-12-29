@@ -27,7 +27,9 @@ The key a person types in. It should appear on their paper, exactly as entered, 
 | 3 | Two text fields allowed the browser's spell check. With some browser settings it sends text to the vendor | Medium | Fixed: turned off in all fields |
 | 4 | The print area was cleared on `afterprint`, which Safari on iOS can fire too early. The print could be empty | Medium | Fixed: cleared when leaving the step |
 | 5 | Example keys came from `Math.random()`. Someone might use an example as a real password | Low | Fixed: cryptographic random source |
-| 6 | The label of the language button did not match its visible text for screen readers and voice control | Low | Fixed |
+| 6 | The random numbers for example keys were slightly uneven (found by CodeQL) | Low | Fixed: values are drawn again instead of using a remainder |
+| 7 | The project's own check script recognised script elements imprecisely (found by CodeQL). Not part of the app | Low | Fixed |
+| 8 | The label of the language button did not match its visible text for screen readers and voice control | Low | Fixed |
 
 ## Known limits
 

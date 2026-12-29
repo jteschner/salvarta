@@ -6,9 +6,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const file = new URL('../salvarta.html', import.meta.url);
 const html = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
-const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
-if (scripts.length !== 1) throw new Error(`Expected exactly one script, found ${scripts.length}`);
-const hash = `sha256-${createHash('sha256').update(scripts[0][1]).digest('base64')}`;
+const count = html.toLowerCase().split('<script').length - 1;
+const start = html.indexOf('<script>') + '<script>'.length, end = html.indexOf('</script>', start);
+if (count !== 1 || start < '<script>'.length || end < 0) throw new Error(`Expected exactly one plain <script> element, found ${count}`);
+const hash = `sha256-${createHash('sha256').update(html.slice(start, end)).digest('base64')}`;
 const found = html.match(/script-src '([^']+)'/)?.[1];
 
 if (process.argv.includes('--write')) {

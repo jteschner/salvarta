@@ -13,7 +13,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1DaaKQN+Ey1fNMErhJjanVYiny60+NOD+/CT02UD/vY='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Hfnq2CfwxuA/Iyjqg10AAJcpH1cwrL2dDZY4o+Fwgik='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Offline tool that prints recovery keys, backup codes and master passwords on paper cards. One file, nothing is sent or saved.">
 <title>Salvarta</title>
@@ -983,7 +983,9 @@ $('lang').addEventListener('click', () => {
   preview();
 }));
 $('sample').addEventListener('click', () => {
-  const r = n => crypto.getRandomValues(new Uint32Array(1))[0] % n, ch = (a, n) => Array.from({ length: n }, () => a[r(a.length)]).join('');
+  // Draws again instead of using a remainder, so that every value is equally likely.
+  const r = n => { const mask = (1 << 32 - Math.clz32(n - 1)) - 1; let v; do v = crypto.getRandomValues(new Uint32Array(1))[0] & mask; while (v >= n); return v; };
+  const ch = (a, n) => Array.from({ length: n }, () => a[r(a.length)]).join('');
   const A = 'ABCDEFGHJKLMNPQRTUVWXYZ23456789', a = 'abcdefghjkmnpqrstuvwxyz23456789';
   $('key').value = { win: () => Array.from({ length: 8 }, () => String(r(65535) * 11).padStart(6, '0')).join('-'), mac: () => Array.from({ length: 6 }, () => ch(A, 4)).join('-'), codes: () => Array.from({ length: 8 }, () => ch(a, 4) + '-' + ch(a, 4)).join('\n'), pass: () => 'Example-' + ch(a, 10), other: () => ch(A + a, 64) }[c.type]();
   $('key').dispatchEvent(new Event('input'));

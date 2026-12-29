@@ -17,6 +17,21 @@ test('BitLocker key: counts, finds typos, completes', async ({ app }) => {
   await expect(state).toContainText('no typos found');
 });
 
+test('every example is valid and differs from the last one', async ({ app }) => {
+  for (const type of ['win', 'mac', 'codes', 'pass', 'other']) {
+    await tile(app, type);
+    const seen = new Set();
+    for (let i = 0; i < 15; i++) {
+      await app.locator('#sample').click();
+      seen.add(await app.locator('#key').inputValue());
+      if (type === 'win' || type === 'mac') await expect(app.locator('#state')).toContainText('Complete');
+    }
+    expect(seen.size).toBe(15);
+    expect([...seen].join()).not.toContain('undefined');
+    await app.locator('#back').click();
+  }
+});
+
 test('takes the key and its ID out of a whole BitLocker file', async ({ app }) => {
   await tile(app, 'win');
   await app.locator('#key').fill(`Identifier:\n01234567-89AB-CDEF-0123-456789ABCDEF\nRecovery Key:\n${WIN}\nEnd`);
